@@ -21,6 +21,11 @@ function client({ provider, key, url }: Settings) {
 /** Security review can trip a safety refusal on harmless code. At Anthropic, these models can hand the request to another one. */
 const HAS_FALLBACK = /^claude-(fable-5-[12]|opus-5(-[56])?|sonnet-5-[56])$/;
 
+/** These only think before they answer when asked to. Later ones always do. */
+const ASK_TO_THINK = /claude-(opus-4-[678]|sonnet-4-6)/;
+/** These turn down a request that says how hard to try. */
+const NO_EFFORT = /claude-(haiku|sonnet)-4-5/;
+
 /** A refusal before any output is only billed in these categories. */
 const BILLED_REFUSALS = new Set<string | null | undefined>(['bio', 'frontier_llm', 'reasoning_extraction']);
 
@@ -65,7 +70,8 @@ export async function askClaude<T>(settings: Settings, { schema, system, shared,
             ],
           },
         ],
-        output_config: { effort, format: { type, schema: json } },
+        ...(ASK_TO_THINK.test(model) ? { thinking: { type: 'adaptive' as const } } : {}),
+        output_config: { ...(NO_EFFORT.test(model) ? {} : { effort }), format: { type, schema: json } },
         ...(fallback ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
       }, { signal })
       .on('streamEvent', (_event, soFar) => void (seen = soFar))

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { costOf, listPrice } from '@/lib/costs';
-import { ENDPOINT_PLACEHOLDER, envLines, PROVIDER_IDS, PROVIDERS, readSettings, usesClaude } from '@/lib/providers';
+import { ENDPOINT_PLACEHOLDER, envLines, modelsAt, PROVIDER_IDS, PROVIDERS, readSettings, usesClaude } from '@/lib/providers';
 import { mockModel, story, type Script } from './mock-model';
 
 const none = { input: 0, written: 0, cached: 0, output: 0 };
@@ -14,13 +14,13 @@ describe('what .env says', () => {
   const read = (env: Record<string, string>) => readSettings({ LLM_API_KEY: 'k', ...env });
 
   it('stays with Anthropic when no company is named', () => {
-    expect(readSettings({ LLM_API_KEY: 'k' })).toEqual({ provider: 'anthropic', model: 'claude-opus-5-6', key: 'k', url: null, problem: null });
+    expect(readSettings({ LLM_API_KEY: 'k' })).toEqual({ provider: 'anthropic', model: 'claude-opus-5-6', key: 'k', signedIn: false, url: null, problem: null });
     expect(read({ LLM_PROVIDER: ' OpenAI ' })).toMatchObject({ provider: 'openai', model: 'gpt-6.3-astra', url: null, problem: null });
   });
 
   it('takes the guide’s own text once the blanks are filled in, for every company and model', () => {
     for (const id of PROVIDER_IDS)
-      for (const { id: model } of PROVIDERS[id].models) {
+      for (const { id: model } of modelsAt(id)) {
         const env = Object.fromEntries(envLines(id, model).map((l) => l.split('=') as [string, string]));
         expect(readSettings(env).key).toBeNull();
         const s = readSettings({ ...env, LLM_API_KEY: 'k', ...(env.LLM_ENDPOINT ? { LLM_ENDPOINT: 'https://shop.services.ai.azure.com' } : {}) });
@@ -28,6 +28,23 @@ describe('what .env says', () => {
         expect(usesClaude(s)).toBe(model.includes('claude'));
         expect(listPrice(model)).not.toBeNull();
       }
+  });
+
+  it('offers a long list, each model once, starting with one that’s on it', () => {
+    for (const id of PROVIDER_IDS) {
+      const ids = modelsAt(id).map((m) => m.id);
+      expect(ids).toContain(PROVIDERS[id].start);
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(ids.length).toBeGreaterThanOrEqual(15);
+    }
+    // Amazon only takes our requests for Claude 4.7 and later
+    expect(modelsAt('amazon').filter((m) => /4-[56]$|mini|gpt-5\.2/.test(m.id))).toEqual([]);
+    expect(modelsAt('openai').map((m) => m.name)).toEqual(expect.arrayContaining(['GPT-6.3 Astra', 'GPT-6 Sol', 'GPT-6.1 Terra', 'GPT-6 Luna', 'GPT-5.4 mini']));
+  });
+
+  it('takes “ant” as a sign-in, at Anthropic only', () => {
+    expect(readSettings({ LLM_API_KEY: 'ant' })).toMatchObject({ key: null, signedIn: true, problem: null });
+    expect(readSettings({ LLM_API_KEY: 'ant', LLM_PROVIDER: 'openai' }).problem).toContain('only works with Anthropic');
   });
 
   it('works out the address from what Microsoft shows', () => {
@@ -131,6 +148,20 @@ describe('a review at each company', () => {
     expect(r.usage).toMatchObject({ input: server.seen.length * 1000, cached: server.seen.length * 500 });
     expect(r.usage.partial).toBeUndefined();
     expect(r.usage.cost).toBeCloseTo(cost(server.seen.length, price), 10);
+  });
+
+  it.each([
+    ['claude-opus-5-6', undefined, true],
+    ['claude-opus-4-6', { type: 'adaptive' }, true],
+    ['claude-haiku-4-5', undefined, false],
+  ])('asks %s only for what it takes', async (model, thinking, effort) => {
+    const r = await run({ LLM_MODEL: model });
+    expect(r).toMatchObject({ status: 'done', model, provider: 'anthropic' });
+    for (const { body } of server.seen) {
+      expect(body.thinking).toEqual(thinking);
+      expect('effort' in body.output_config).toBe(effort);
+      expect(body.output_config.format.type).toBe('json_schema');
+    }
   });
 
   it('asks GPT for exact JSON, marks what to cache, and keeps nothing at OpenAI', async () => {

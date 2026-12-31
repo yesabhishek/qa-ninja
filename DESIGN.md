@@ -28,7 +28,7 @@ References: Notion (document-like, quiet interface), Granola (calm paper), Wispr
 7. **Fold away what most people don't need.** It opens in place, and the summary says what's inside.
 8. **The stamp is the only loud thing.**
 9. **One line per project until it's opened.** Ten projects with ten reports each still fit on one screen. Filters narrow the list, and the address keeps them.
-10. **Setup comes before everything.** Without a key, or on a website, people see what to do and never a form that can't work.
+10. **Setup comes before everything.** Without a key, or on a website, every page is the setup guide and the menu holds only the theme. Nobody sees a page that can't work yet.
 
 ## Logo
 
@@ -38,6 +38,14 @@ The Q is a ninja. The masked head is the bowl, the headband knot is the tail.
 - Smallest size: 16px. Keep clear space of half the head's width around it.
 - The eyes carry state: ready, reading, ship it, fix first, hold, asleep (empty). Only the reading state moves.
 - Don't recolour the head, remove the knot, or use the mark as a bullet or pattern.
+
+### Other companies' logos
+
+Show the logo wherever a company or product is named as a choice, a source or a place your code goes: Anthropic, OpenAI, Microsoft, Amazon, Claude, GitHub, Docker, Git and Node.js. They're in [src/lib/logos.ts](src/lib/logos.ts).
+
+- Always next to the name, never instead of it.
+- In their own colours. One-colour logos take the text colour, so they work in both themes.
+- Never larger than our own mark on the same screen.
 
 ## Colour
 
@@ -88,6 +96,16 @@ Every passed or failed case cites its source: file, line range, the code itself 
 - Say what was spent, what's left and the share used, in that order. The bar has a notch at 80%, where the notice comes.
 - A notice is one line under the header. It can be closed and comes back only at the next level, month or budget.
 - Never show a cost as exact when it isn't: write "at least" or "Not known".
+
+## The PDF report
+
+The report on paper, for people who weren't in the app. A4, white, with the light colours above, the same three fonts and the same stamp.
+
+- Page one answers the question: stamp, score, what was reviewed, and results by category.
+- Then findings worst first, findings in detail by category, every test, what a person must check, scope and method, and a place to sign.
+- Findings are numbered F-01 and tests T-01, so people can refer to them.
+- Every page has the logo, the project and the page number.
+- It always says the code was read and not run.
 
 ## Layout, shape and motion
 

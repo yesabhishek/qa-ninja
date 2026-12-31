@@ -42,11 +42,18 @@ const PRICES: Record<string, Price> = {
   // Before 5.6, writing to the cache costs nothing extra.
   'gpt-5.5': [5, 5, 0.5, 30],
   'gpt-5.4': [2.5, 2.5, 0.25, 15],
+  'gpt-5.4-mini': [0.75, 0.75, 0.075, 4.5],
+  'gpt-5.4-nano': [0.2, 0.2, 0.02, 1.25],
+  'gpt-5.3-codex': [1.75, 1.75, 0.175, 14],
+  'gpt-5.2': [1.75, 1.75, 0.175, 14],
+  'gpt-5.1': [1.25, 1.25, 0.125, 10],
+  'gpt-4.1': [2, 2, 0.5, 8],
+  'gpt-4.1-mini': [0.4, 0.4, 0.1, 1.6],
 };
 /** Some models cost more for the whole request once its prompt passes a length: here, how long and how many times more. */
 function longPrompt(id: string): { over: number; input: number; output: number } | null {
   if (id === 'claude-haiku-5-5') return { over: 100_000, input: 5, output: 5 };
-  if (id.startsWith('gpt-')) return { over: 272_000, input: 2, output: 1.5 };
+  if (/^gpt-(5\.[456]|6)/.test(id) && !/mini|nano/.test(id)) return { over: 272_000, input: 2, output: 1.5 };
   return null;
 }
 

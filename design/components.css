@@ -85,8 +85,9 @@
 .qn-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; width: 256px; padding: var(--s-1); background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-control); box-shadow: var(--shadow-float); }
 .qn-pop a { display: flex; align-items: center; min-height: 44px; padding: 0 var(--s-3); border-radius: var(--r-tag); color: var(--ink); font: 550 var(--t-label)/1.4 var(--sans); text-decoration: none; }
 .qn-pop a:hover { background: var(--wash); }
+.qn-pop a + div { margin-top: var(--s-1); padding-top: var(--s-1); border-top: 1px solid var(--line); }
 .qn-pop a small { margin-left: auto; font: 400 var(--t-small)/1.4 var(--sans); color: var(--ink-2); }
-.qn-pop > div { display: flex; align-items: center; justify-content: space-between; margin-top: var(--s-1); padding: var(--s-1) 0 0 var(--s-3); border-top: 1px solid var(--line); font-size: var(--t-small); color: var(--ink-2); }
+.qn-pop > div { display: flex; align-items: center; justify-content: space-between; padding-left: var(--s-3); font-size: var(--t-small); color: var(--ink-2); }
 
 /* Segmented switch */
 .qn-seg { display: inline-flex; gap: 2px; }
@@ -147,6 +148,25 @@ div.qn-row.plain { cursor: default; background: none; }
 .qn-tile:hover { background: var(--wash); }
 .qn-tile[aria-pressed="true"] { border-color: var(--pencil); background: var(--pencil-wash); box-shadow: inset 0 0 0 1px var(--pencil); }
 .qn-tile svg { width: 24px; height: 24px; }
+.qn-tiles.four { grid-template-columns: repeat(4, 1fr); }
+.qn-tiles.four .qn-tile { min-height: 92px; padding: var(--s-3); }
+
+/* Other companies' logos. They keep their own colours, and the name is always next to them. */
+.qn-brand { width: 1.15em; height: 1.15em; flex: none; }
+.qn-named { white-space: nowrap; }
+.qn-named .qn-brand { margin-right: 0.35em; vertical-align: -0.2em; }
+.qn-seg button .qn-brand { margin-right: 0.45em; vertical-align: -0.25em; }
+
+/* Models to choose from: a line for each family, its versions at the end */
+.qn-models { display: grid; border-top: 1px solid var(--line); }
+.qn-models h3 { margin: 0; padding: var(--s-3) 0 var(--s-1); font: 600 var(--t-small)/1.5 var(--sans); }
+.qn-models > div + div h3 { padding-top: var(--s-6); }
+.qn-models .family { display: flex; align-items: center; justify-content: space-between; gap: 0 var(--s-4); min-height: 56px; border-bottom: 1px solid var(--line); }
+.qn-models .family p { display: grid; font-size: var(--t-label); line-height: 1.4; }
+.qn-models .family small { font-size: var(--t-small); color: var(--ink-2); }
+.qn-models .qn-seg { flex: none; flex-wrap: wrap; justify-content: flex-end; }
+.qn-models .qn-seg button { min-width: 44px; padding: 0 var(--s-2); }
+.qn-models .qn-field { padding: var(--s-3) 0; }
 
 /* Drop a file */
 .qn-drop { position: relative; display: grid; justify-items: center; align-content: center; gap: var(--s-3); min-height: 220px; padding: var(--s-6); text-align: center; border: 1.5px dashed var(--line-strong); border-radius: var(--r-sheet); background: var(--paper); cursor: pointer; }
@@ -211,6 +231,9 @@ code { font-size: 0.875em; overflow-wrap: anywhere; }
   .qn-foot { padding-left: var(--s-4); bottom: var(--s-3); }
   .qn-alert { margin: 0 var(--s-4); }
   .qn-guide > li { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
+  .qn-tiles.four { grid-template-columns: 1fr 1fr; }
+  .qn-models .family { flex-wrap: wrap; padding: var(--s-2) 0; }
+  .qn-models .qn-seg { flex-basis: 100%; justify-content: flex-start; margin-left: calc(var(--s-2) * -1); }
   .qn-project .count { display: none; }
   .qn-project .qn-rows { margin-left: 0; }
 }

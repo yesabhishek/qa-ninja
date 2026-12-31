@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { alertFor, costText, money, monthName, percentUsed, PRICES_CHECKED, WARN_AT, type Budget, type Run } from '@/lib/costs';
 import { send, useLive } from './api';
-import { Icon } from './brand';
+import { Icon, Named } from './brand';
 import { budgetChanged, useBudget, zone } from './budget';
 import { Empty, Frame } from './frame';
 import { More, type Status } from './guide';
@@ -130,13 +130,13 @@ export function Costs() {
           <section className="part">
             <h2 className="qn-heading">Good to know</h2>
             <More title="How the cost is worked out">
-              <p>Every answer comes with the number of tokens it used. We multiply them by the list prices of <a href={PROVIDERS.anthropic.prices} target="_blank" rel="noreferrer">Anthropic</a> and <a href={PROVIDERS.openai.prices} target="_blank" rel="noreferrer">OpenAI</a>, as they were on {PRICES_CHECKED}. Taxes and discounts aren’t included, so your invoice can differ.</p>
-              <p>Microsoft and Amazon charge the same for their global routes. Amazon’s regional ones cost 10% more, and that’s counted. Microsoft doesn’t say which kind a deployment is, so a regional one there costs about 10% more than shown.</p>
+              <p>Every answer comes with the number of tokens it used. We multiply them by the list prices of <Named logo="anthropic"><a href={PROVIDERS.anthropic.prices} target="_blank" rel="noreferrer">Anthropic</a></Named> and <Named logo="openai"><a href={PROVIDERS.openai.prices} target="_blank" rel="noreferrer">OpenAI</a></Named>, as they were on {PRICES_CHECKED}. Taxes and discounts aren’t included, so your invoice can differ.</p>
+              <p><Named logo="microsoft">Microsoft</Named> and <Named logo="amazon">Amazon</Named> charge the same for their global routes. Amazon’s regional ones cost 10% more, and that’s counted. Microsoft doesn’t say which kind a deployment is, so a regional one there costs about 10% more than shown.</p>
               <p>If you stop a review, the last requests are cut off before their full use is reported. Those say “at least”.</p>
               <p>Deleting a review doesn’t take its cost off the month.</p>
             </More>
             <More title="How much credit is left on my account">
-              <p>QA Ninja can’t see that. It only knows what its own reviews used. Your {name} balance or bill is in the <a href={billing.url} target="_blank" rel="noreferrer">{billing.name}</a>.</p>
+              <p>QA Ninja can’t see that. It only knows what its own reviews used. Your <Named logo={status?.provider ?? 'anthropic'}>{name}</Named> balance or bill is in the <a href={billing.url} target="_blank" rel="noreferrer">{billing.name}</a>.</p>
             </More>
           </section>
         </>

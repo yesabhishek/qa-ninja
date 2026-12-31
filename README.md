@@ -4,7 +4,9 @@
 
 AI writes code faster than anyone can check it. QA Ninja reads a project before you release it, writes the test plan, and stamps a verdict: **Ship it**, **Fix first** or **Hold**. Every problem comes with the lines that cause it and a way to fix it.
 
-It runs on your own machine. You need one API key, from Anthropic, OpenAI, Microsoft or Amazon.
+It runs on your own machine. You need one API key, from one of these companies:
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/logos/anthropic-dark.svg"><img src="docs/logos/anthropic.svg" width="20" height="20" alt=""></picture> Anthropic &nbsp;&nbsp; <picture><source media="(prefers-color-scheme: dark)" srcset="docs/logos/openai-dark.svg"><img src="docs/logos/openai.svg" width="20" height="20" alt=""></picture> OpenAI &nbsp;&nbsp; <img src="docs/logos/microsoft.svg" width="20" height="20" alt=""> Microsoft &nbsp;&nbsp; <picture><source media="(prefers-color-scheme: dark)" srcset="docs/logos/amazon-dark.svg"><img src="docs/logos/amazon.svg" width="20" height="20" alt=""></picture> Amazon
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screens/report-dark.png">
@@ -21,7 +23,7 @@ cp .env.example .env
 
 Open `.env` and paste in your key ([where to get one](#get-a-key)). Then start it one of two ways.
 
-With Docker:
+<img src="docs/logos/docker.svg" width="20" height="20" alt=""> With Docker:
 
 ```bash
 docker compose up --build
@@ -35,9 +37,9 @@ npm run build
 npm start
 ```
 
-Open [localhost:3000](http://localhost:3000). If the key is missing, the first page is a step-by-step guide: where to get a key, a ready-made `.env` to copy, and how to restart. It moves on by itself once the key is there. There's a sample report to look at in the meantime.
+Open [localhost:3000](http://localhost:3000). Until there's a key, every page is a step-by-step guide: where to get one, a ready-made `.env` to copy, and how to restart. Once the key is there, it moves on by itself and the rest of the app opens, with a sample report in the menu.
 
-<img src="docs/screens/setup.png" alt="The setup guide. Step 1: choose Anthropic, OpenAI, Microsoft or Amazon and a model, and see how to get its key. Step 2: copy the text it writes for your .env file">
+<img src="docs/screens/setup.png" alt="The setup guide. Step 1: choose Anthropic, OpenAI, Microsoft or Amazon, then one of its models. OpenAI is chosen, with its Astra, Sol, Terra, Luna and earlier models listed by version, the price of the chosen one, and how to get a key">
 
 ## Settings
 
@@ -45,7 +47,7 @@ Open [localhost:3000](http://localhost:3000). If the key is missing, the first p
 |---|---|---|
 | `LLM_PROVIDER` | Has a default | The company your key is from: `anthropic` (default), `openai`, `microsoft` or `amazon` |
 | `LLM_API_KEY` | Yes | Your key from that company |
-| `LLM_MODEL` | Has a default | Which model reads your code |
+| `LLM_MODEL` | Has a default | Which model reads your code ([the list](#models)) |
 | `LLM_ENDPOINT` | Microsoft only | The Target URI shown next to your key |
 | `LLM_REGION` | Amazon only | The AWS region. Default: `us-east-1` |
 | `GITHUB_TOKEN` | To connect GitHub | Lists your repositories and opens private ones. Use a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with read-only access to Contents |
@@ -56,7 +58,9 @@ Restart after changing `.env`.
 
 Pick one. The setup page has the same steps and writes the `.env` text for your choice.
 
-**Anthropic.** Create a key in the [Claude Console](https://platform.claude.com/settings/keys) and add credit under [Billing](https://platform.claude.com/spending/billing).
+#### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/logos/anthropic-dark.svg"><img src="docs/logos/anthropic.svg" width="20" height="20" alt=""></picture> Anthropic
+
+Create a key in the [Claude Console](https://platform.claude.com/settings/keys) and add credit under [Billing](https://platform.claude.com/spending/billing). If you've signed in on this computer with `ant auth login` and run QA Ninja without Docker, write `LLM_API_KEY=ant` instead of a key.
 
 ```bash
 LLM_PROVIDER=anthropic
@@ -64,7 +68,9 @@ LLM_API_KEY=paste-your-key-here
 LLM_MODEL=claude-opus-5-6
 ```
 
-**OpenAI.** Create a key on the [OpenAI Platform](https://platform.openai.com/api-keys) and add credit under [Billing](https://platform.openai.com/settings/organization/billing/overview). A ChatGPT plan doesn't cover this.
+#### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/logos/openai-dark.svg"><img src="docs/logos/openai.svg" width="20" height="20" alt=""></picture> OpenAI
+
+Create a key on the [OpenAI Platform](https://platform.openai.com/api-keys) and add credit under [Billing](https://platform.openai.com/settings/organization/billing/overview). A ChatGPT plan doesn't cover this.
 
 ```bash
 LLM_PROVIDER=openai
@@ -72,7 +78,9 @@ LLM_API_KEY=paste-your-key-here
 LLM_MODEL=gpt-6.3-astra
 ```
 
-**Microsoft.** In [Microsoft Foundry](https://ai.azure.com/), deploy a GPT or Claude model. Then open it under Build, Models: the Details tab has the Key and the Target URI. `LLM_MODEL` is the deployment's name. Claude models need a paid Azure subscription.
+#### <img src="docs/logos/microsoft.svg" width="20" height="20" alt=""> Microsoft
+
+In [Microsoft Foundry](https://ai.azure.com/), deploy a GPT or Claude model. Then open it under Build, Models: the Details tab has the Key and the Target URI. `LLM_MODEL` is the deployment's name. Claude models need a paid Azure subscription.
 
 ```bash
 LLM_PROVIDER=microsoft
@@ -81,7 +89,9 @@ LLM_MODEL=gpt-6.3-astra
 LLM_ENDPOINT=https://your-resource-name.services.ai.azure.com
 ```
 
-**Amazon.** Create a [long-term API key](https://console.aws.amazon.com/bedrock/home#/api-keys/long-term/create) in the Amazon Bedrock console. Claude and GPT models both work, with the names Bedrock uses.
+#### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/logos/amazon-dark.svg"><img src="docs/logos/amazon.svg" width="20" height="20" alt=""></picture> Amazon
+
+Create a [long-term API key](https://console.aws.amazon.com/bedrock/home#/api-keys/long-term/create) in the Amazon Bedrock console. Claude and GPT models both work, with the names Bedrock uses.
 
 ```bash
 LLM_PROVIDER=amazon
@@ -89,6 +99,24 @@ LLM_API_KEY=paste-your-key-here
 LLM_MODEL=global.anthropic.claude-opus-5-5
 LLM_REGION=us-east-1
 ```
+
+### Models
+
+The setup page lists these with their prices and writes the exact name for you. You can also type the name of any other model.
+
+| Family | Versions | Good for |
+|---|---|---|
+| Claude Opus | 5.6, 5.5, 5, 4.8, 4.7, 4.6 | A good first choice |
+| Claude Sonnet | 5.6, 5.5, 5, 4.6 | Quicker, at about half the price |
+| Claude Fable | 5.2, 5.1, 5 | The hardest projects |
+| Claude Haiku | 5.5, 4.5 | A cheap first look |
+| GPT Astra | 6.3, 6.2, 6 | The hardest projects |
+| GPT Sol | 6.2, 6.1, 6, 5.6 | Everyday reviews |
+| GPT Terra | 6.1, 5.6 | Quick and cheaper |
+| GPT Luna | 6, 5.6 | A cheap first look |
+| Earlier GPT | 5.5, 5.4, 5.4 mini, 5.2 | |
+
+Anthropic has the Claude models, OpenAI the GPT ones, and Microsoft both. Amazon has both too, except Claude Opus 4.6, Sonnet 4.6 and Haiku 4.5, and GPT-5.4 mini and 5.2.
 
 ## What a review does
 
@@ -108,7 +136,11 @@ LLM_REGION=us-east-1
 
 <img src="docs/screens/reviews.png" alt="Your reviews: 103 reviews in 12 projects, one line each, with filters for project, verdict and date. One project is open and lists its earlier reports with what each cost">
 
-You can mark cases yourself after running them, and the verdict updates. Download the report as Markdown, or copy a single finding as a ticket or as a prompt for your coding assistant.
+You can mark cases yourself after running them, and the verdict updates. You can also copy a single finding as a ticket or as a prompt for your coding assistant.
+
+**5. Share it.** Download the report as a PDF audit report: the verdict, results by category, every finding with its code and fix, every test, what's left for a person to check, and a place to sign.
+
+<img src="docs/screens/pdf.png" alt="Three pages of the PDF audit report: the summary with the Fix first stamp and the results by category, the list of findings, and findings in detail with the code behind them">
 
 ### Every result points at the code
 
@@ -153,7 +185,7 @@ Set a monthly budget and a notice appears in the app at 80%, and again when it's
 
 - You can stop a review at any time and continue later without paying twice for finished areas.
 - Your code goes to the company you chose for the review and nowhere else. Reviews, costs and a copy of the code stay in `data/`, or in the `reviews` volume with Docker. Deleting a review deletes its copy.
-- Claude Opus 5.6 needs 30-day data retention on your account. If yours has zero data retention, use Opus 5.5 with `LLM_MODEL=claude-opus-5-5`. On Amazon, Opus 5.5 is already the default.
+- Claude Opus 5.6 and the Fable models need 30-day data retention on your account. If yours has zero data retention, use Opus 5.5 with `LLM_MODEL=claude-opus-5-5`. On Amazon, Opus 5.5 is already the default.
 - Requests to GPT models ask for the answer not to be stored.
 - If a Claude model at Anthropic declines a request for safety reasons, another Claude model can answer it instead.
 - Files that usually hold secrets, such as `.env` and private keys, are never read. Secrets written inside ordinary source files are sent with the rest of the code.
@@ -185,6 +217,7 @@ ANTHROPIC_BASE_URL=http://127.0.0.1:4010 LLM_API_KEY=test npm run dev
 | `src/lib/score.ts` | The score and verdict |
 | `src/lib/llm.ts`, `claude.ts`, `gpt.ts` | The only files that talk to a model |
 | `src/lib/providers.ts` | The companies, their models and what `.env` has to say |
+| `src/lib/report.tsx`, `src/print` | The PDF report, its fonts and logo |
 | `src/lib/costs.ts`, `ledger.ts` | Prices, the budget, and the record of what was spent |
 | `src/lib/zip.ts`, `github.ts`, `files.ts` | Import, and which files are read |
 | `src/components` | The screens |
@@ -192,4 +225,6 @@ ANTHROPIC_BASE_URL=http://127.0.0.1:4010 LLM_API_KEY=test npm run dev
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE). The fonts are under the [SIL Open Font License](src/print/OFL.txt).
+
+Company and product logos belong to their owners. They're here to show what QA Ninja works with, and don't mean those companies endorse it.

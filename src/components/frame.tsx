@@ -55,7 +55,7 @@ function Menu({ bare, budget }: { bare: boolean; budget: Budget | null }) {
   );
 }
 
-/** The page around every screen: the logo, where you are, and a quiet menu. `bare` leaves out what needs a working copy, and `alerts` is off where the budget is already on the page. */
+/** The page around every screen: the logo, where you are, and a quiet menu. `bare` leaves only the theme in the menu, for before setup is finished, and `alerts` is off where the budget is already on the page. */
 export function Frame({ step, hrefs = [], wide = false, bare = false, alerts = true, children }: { step?: number; hrefs?: (string | null)[]; wide?: boolean; bare?: boolean; alerts?: boolean; children: ReactNode }) {
   const { data: budget } = useBudget(!bare);
   return (

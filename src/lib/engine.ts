@@ -1,7 +1,7 @@
 import 'server-only';
 import { z } from 'zod';
 import { record } from './ledger';
-import { ask, Declined, model, Stopped } from './llm';
+import { ask, Declined, model, settings, Stopped } from './llm';
 import { live, loadSource, newId, save, saveSource } from './store';
 import { METHODS, PRIORITIES, RESULTS, SEVERITIES, UserError, type Area, type Citation, type Finding, type Review, type SourceFiles } from './types';
 
@@ -355,6 +355,7 @@ export async function start(input: { name: string; source: Review['source']; fil
     status: 'running',
     error: null,
     model: model(),
+    provider: settings().provider,
     files: { read: Object.keys(input.files).length, skipped: input.skipped },
     project: null,
     areas: [],
@@ -372,7 +373,7 @@ export async function start(input: { name: string; source: Review['source']; fil
 export async function resume(review: Review) {
   if (live.has(review.id)) return;
   if (review.status !== 'stopped') throw new UserError('This review has already finished.', 409);
-  const next: Review = { ...review, status: 'running', error: null, model: model() };
+  const next: Review = { ...review, status: 'running', error: null, model: model(), provider: settings().provider };
   live.set(next.id, next);
   await save(next);
   void run(next);

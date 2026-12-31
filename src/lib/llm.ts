@@ -12,7 +12,7 @@ import { UserError } from './types';
 
 export const settings = () => readSettings(process.env);
 export const model = () => settings().model;
-const hasKey = (s: Settings) => Boolean(s.key || (s.provider === 'anthropic' && (process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN)));
+const hasKey = (s: Settings) => Boolean(s.key || (s.provider === 'anthropic' && (s.signedIn || process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN)));
 /** What the screens need to know. `ready` means a review can start. */
 export function modelStatus() {
   const s = settings();

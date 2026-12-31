@@ -1,5 +1,4 @@
-import { resultOf, scoreReview, severityOf } from './score';
-import { METHOD_NAMES, type Citation, type Review, type TestCase } from './types';
+import type { Citation, Review, TestCase } from './types';
 
 export const VERDICTS = { ship: 'Ship it', fix: 'Fix first', hold: 'Hold' } as const;
 export const SEVERITY_NAMES = { blocker: 'Blocker', high: 'High', minor: 'Minor' } as const;
@@ -46,22 +45,3 @@ export function findingText(c: TestCase, source: Source): string {
 /** A request to paste into a coding assistant. */
 export const fixPrompt = (c: TestCase, source: Source) =>
   `Fix this problem found in a QA review. Check that it's real first, make the smallest change that solves it, and add a test for it.\n\n${c.finding?.title ?? c.title}\n\n${findingText(c, source)}\n\nThe fix is right when: ${c.expected}`;
-
-export function reportMarkdown(review: Review): string {
-  const s = scoreReview(review);
-  const out = [
-    `# ${review.name}: ${VERDICTS[s.verdict]}`,
-    `${s.headline}. ${s.detail}`,
-    `Score: ${s.total ?? 'none yet'}${s.total === null ? '' : ' out of 100'}. ${review.cases.length} test cases, ${s.failed.length} failed, ${s.open.length} need a person.`,
-    review.source.commit ? `Read from ${review.source.label} at commit \`${review.source.commit}\`.` : `Read from ${review.source.label}.`,
-    `Results come from reading the code, plus anything a person marked by hand. QA Ninja did not run the project.`,
-    `## Scores\n\n| Method | Score | Settled |\n|---|---|---|\n${s.methods.filter((m) => m.cases).map((m) => `| ${METHOD_NAMES[m.method]} | ${m.score ?? 'Not settled'} | ${m.settled} of ${m.cases} |`).join('\n')}`,
-    `## What to fix`,
-    ...(s.failed.length ? s.failed.map((c) => `### ${SEVERITY_NAMES[severityOf(c)!]}: ${c.finding?.title ?? c.title}\n\n${findingText(c, review.source)}`) : ['Nothing failed.']),
-    `## Passed`,
-    review.cases.filter((c) => resultOf(c) === 'passed').map((c) => `- ${c.title} (${place(c) && !c.manual ? `\`${place(c)}\`` : 'marked by a person'})`).join('\n') || 'Nothing passed yet.',
-    `## Needs a person`,
-    s.open.map((c) => `- [ ] ${c.title} (${c.priority}). ${c.why}`).join('\n') || 'Every case is settled.',
-  ];
-  return `${out.join('\n\n')}\n`;
-}

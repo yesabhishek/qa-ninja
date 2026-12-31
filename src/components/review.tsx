@@ -297,8 +297,8 @@ function Report({ review }: { review: Review }) {
             {problem && <p className="problem" role="alert">{problem}</p>}
           </section>
           <div className="qn-foot">
-            <div><b>{s.blockers ? plural(s.blockers, 'blocker') : s.failed.length ? 'No blockers' : 'Nothing failed'}{s.failed.length > s.blockers ? `, ${s.failed.length - s.blockers} ${s.blockers ? 'more ' : ''}to fix` : !s.failed.length && s.open.length ? `, ${s.open.length} for you to run` : ''}</b><p>The file has every finding, with its source.</p></div>
-            <a className="qn-btn primary" href={`/api/reviews/${review.id}/report`}><Icon name="save" />Download report</a>
+            <div><b>{s.blockers ? plural(s.blockers, 'blocker') : s.failed.length ? 'No blockers' : 'Nothing failed'}{s.failed.length > s.blockers ? `, ${s.failed.length - s.blockers} ${s.blockers ? 'more ' : ''}to fix` : !s.failed.length && s.open.length ? `, ${s.open.length} for you to run` : ''}</b><p>Every finding and test, with sources.</p></div>
+            <a className="qn-btn primary" href={`/api/reviews/${review.id}/report`}><Icon name="save" />Download PDF report</a>
           </div>
         </div>
         {current && <Side id={current.id} label={current.finding?.title ?? current.title} open={view.open} close={view.close}><FindingSheet key={current.id} review={review} c={current} /></Side>}

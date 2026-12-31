@@ -15,6 +15,8 @@ const config: NextConfig = {
       ],
     },
   ],
+  // The PDF report reads its fonts and logo from here
+  outputFileTracingIncludes: { '/api/reviews/*/report': ['src/print/*'] },
   outputFileTracingExcludes: { '*': ['data/**', 'design/**', 'tests/**', '.env*'] },
 };
 

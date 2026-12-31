@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type DragEvent, type FormEvent } from 'react';
 import type { Repo } from '@/lib/github';
 import { call, send, useLive } from './api';
-import { GitHubLogo, Icon, Mark } from './brand';
+import { Icon, Logo, Mark, Named } from './brand';
 import { Frame } from './frame';
 import type { Status } from './guide';
 import { byProject } from '@/lib/projects';
@@ -64,7 +64,7 @@ export function NewReview() {
       <h1 className="qn-title">Is it ready for production?</h1>
       <p className="lead">Choose a project. We read the code, write the test plan and give you a verdict. Nothing in it is changed or run.</p>
       <div className="qn-tiles part" role="group" aria-label="Where the project is">
-        <button type="button" className="qn-tile" aria-pressed={from === 'github'} onClick={() => pick('github')} disabled={busy !== null}><GitHubLogo />From GitHub</button>
+        <button type="button" className="qn-tile" aria-pressed={from === 'github'} onClick={() => pick('github')} disabled={busy !== null}><Logo name="github" />From GitHub</button>
         <button type="button" className="qn-tile" aria-pressed={from === 'zip'} onClick={() => pick('zip')} disabled={busy !== null}><Icon name="zip" />From a zip file</button>
       </div>
       {from === 'github' ? (
@@ -80,7 +80,7 @@ export function NewReview() {
             <div>
               <div className="qn-field"><label htmlFor="search">Or pick one of yours</label><input id="search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name" /></div>
               <ul className="qn-rows repos">
-                {shown.map((r) => <li key={r.name}><button type="button" className="qn-row" disabled={busy !== null} onClick={() => fromRepo(r.name)}><GitHubLogo /><span>{r.name}</span><small>{busy === r.name ? 'Importing' : [r.language, r.private && 'private', ago(r.pushedAt)].filter(Boolean).join(', ')}</small></button></li>)}
+                {shown.map((r) => <li key={r.name}><button type="button" className="qn-row" disabled={busy !== null} onClick={() => fromRepo(r.name)}><Logo name="github" /><span>{r.name}</span><small>{busy === r.name ? 'Importing' : [r.language, r.private && 'private', ago(r.pushedAt)].filter(Boolean).join(', ')}</small></button></li>)}
               </ul>
               {shown.length === 0 && <p className="qn-soft qn-small">No repository matches “{search}”.</p>}
             </div>
@@ -97,7 +97,7 @@ export function NewReview() {
         </section>
       )}
       {error && <p className="problem" role="alert">{error}</p>}
-      <p className="qn-soft qn-small after">Dependencies, build output and files that may hold secrets, such as <code>.env</code>, are left out. The rest of the code goes to {status?.ready ? `${status.model} at ${PROVIDERS[status.provider].name}` : 'the model you choose'}.</p>
+      <p className="qn-soft qn-small after">Dependencies, build output and files that may hold secrets, such as <code>.env</code>, are left out. The rest of the code goes to {status ? <>{status.model} at <Named logo={status.provider}>{PROVIDERS[status.provider].name}</Named></> : 'the model you chose'}.</p>
       {reviews && reviews.length > 0 && (
         <section className="part">
           <h2 className="qn-heading">Recent projects</h2>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { githubUrl, reportMarkdown } from '@/lib/markdown';
+import { githubUrl } from '@/lib/markdown';
 import { SAMPLE } from '@/lib/sample';
 import { scoreReview } from '@/lib/score';
 import type { TestCase } from '@/lib/types';
@@ -25,13 +25,6 @@ describe('verdict', () => {
     expect(score({ manual: 'failed' })).toMatchObject({ blockers: 1, verdict: 'hold' });
   });
   it('never ships with an area nobody read', () => expect(scoreReview({ cases: [make({})], areas: [{ id: 'a1', name: '', purpose: '', paths: [], state: 'declined' }] }).verdict).toBe('fix'));
-});
-
-it('writes a report with every finding and open case', () => {
-  const text = reportMarkdown(SAMPLE);
-  for (const c of SAMPLE.cases.filter((x) => x.finding)) expect(text).toContain(c.finding!.title);
-  expect(text).toContain('did not run the project');
-  expect(text).toContain('- [ ] Apple Pay completes');
 });
 
 describe('sample', () => {

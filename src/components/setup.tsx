@@ -2,15 +2,16 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import type { LogoName } from '@/lib/logos';
 import { useLive } from './api';
-import { Tag, Tick, Todo } from './brand';
+import { Named, Tag, Tick, Todo } from './brand';
 import { Code } from './copy';
 import { Frame } from './frame';
-import { EnvBlanks, FIRST_CHOICE, GET_CODE, Guide, ModelKey, More, WAYS, Ways, type Choice, type Status, type Way } from './guide';
-import { envLines, PROVIDERS } from '@/lib/providers';
+import { EnvBlanks, FIRST_CHOICE, GET_CODE, ModelKey, More, WAYS, Ways, type Choice, type Status, type Way } from './guide';
+import { envLines, keepsData, PROVIDERS } from '@/lib/providers';
 
-function Check({ name, state, done, children }: { name: string; state: string; done: boolean; children: ReactNode }) {
-  return <li>{done ? <Tick /> : <Todo />}<div><header><h2 className="qn-label">{name}</h2><span className="qn-soft qn-small">{state}</span></header>{children}</div></li>;
+function Check({ name, logo, state, done, children }: { name: string; logo?: LogoName; state: string; done: boolean; children: ReactNode }) {
+  return <li>{done ? <Tick /> : <Todo />}<div><header><h2 className="qn-label">{logo ? <Named logo={logo}>{name}</Named> : name}</h2><span className="qn-soft qn-small">{state}</span></header>{children}</div></li>;
 }
 
 const HELP: [string, string][] = [
@@ -21,13 +22,11 @@ const HELP: [string, string][] = [
 ];
 
 export function Setup() {
-  const { data: status, error, reload } = useLive<Status>('/api/status');
+  const { data: status, error } = useLive<Status>('/api/status');
   const [way, setWay] = useState<Way>('docker');
   const [picked, setPicked] = useState<Choice | null>(null);
-  if (status && !status.ready) return <Guide onReady={reload} />;
   const company = status ? PROVIDERS[status.provider].name : '';
-  const known = status && PROVIDERS[status.provider].models.some((m) => m.id === status.model);
-  const choice = picked ?? (known ? { provider: status.provider, model: status.model } : FIRST_CHOICE);
+  const choice = picked ?? (status ? { provider: status.provider, model: status.model } : FIRST_CHOICE);
   return (
     <Frame>
       <h1 className="qn-title">{status ? 'You’re ready to review' : 'Setup'}</h1>
@@ -36,9 +35,9 @@ export function Setup() {
       {status && (
         <ul className="qn-checks part">
           <Check name="AI model" done state="Key added">
-            <p className="qn-soft">Reviews use <code>{status.model}</code> at {company}. The first one checks that the key works.</p>
+            <p className="qn-soft">Reviews use <code>{status.model}</code> at <Named logo={status.provider}>{company}</Named>. The first one checks that the key works.</p>
           </Check>
-          <Check name="GitHub" done={status.github} state={status.github ? 'Token added' : 'Optional'}>
+          <Check name="GitHub" logo="github" done={status.github} state={status.github ? 'Token added' : 'Optional'}>
             {status.github ? <p className="qn-soft">Your repositories are listed when you start a review.</p> : (
               <><p className="qn-soft">Public repositories and zip files work without it. Add it to list your own and open private ones.</p>
                 <ol className="qn-steps">
@@ -63,7 +62,7 @@ export function Setup() {
         <More title="What it costs, and where your code goes">
           <p>Each review uses your {company || 'model'} account and costs money: the bigger the project, the more it costs. Try a small project first. <Link href="/costs">Costs and budget</Link> shows what each review cost and warns you when a monthly budget is nearly used.</p>
           <p>Your code goes to {company || 'the model'} for the review and nowhere else. Reviews and a copy of the code stay on this computer until you delete them.</p>
-          {status?.model.endsWith('claude-opus-5-6') && <p>This model needs 30-day data retention on your account. If yours has zero data retention, set <code>{`LLM_MODEL=${status.model.replace('5-6', '5-5')}`}</code>.</p>}
+          {status && keepsData(status.model) && <p>This model needs 30-day data retention on your account. If yours has zero data retention, set <code>{`LLM_MODEL=${status.model.replace(/claude-.*/, 'claude-opus-5-5')}`}</code>.</p>}
         </More>
         <More title="How the verdict is decided">
           <p>QA Ninja splits the project into areas, writes test cases for each, and settles each case by reading the code. It never runs your project. Cases that reading can’t settle are left for you to run and mark.</p>

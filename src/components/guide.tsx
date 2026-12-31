@@ -1,25 +1,24 @@
 'use client';
-import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useLive } from './api';
-import { Icon, Mark } from './brand';
+import { Icon, Logo, Mark, Named } from './brand';
 import { Code } from './copy';
 import { Frame } from './frame';
 import { listPrice, money } from '@/lib/costs';
-import { ENDPOINT_PLACEHOLDER, envLines, KEY_PLACEHOLDER, PROVIDER_IDS, PROVIDERS, type Model, type ProviderId } from '@/lib/providers';
+import { ENDPOINT_PLACEHOLDER, envLines, keepsData, KEY_PLACEHOLDER, MAKERS, modelsAt, PROVIDER_IDS, PROVIDERS, SIGNED_IN, type Model, type ProviderId } from '@/lib/providers';
 
 export interface Status { ready: boolean; provider: ProviderId; model: string; problem: string | null; github: boolean }
 
 const REPO = 'https://github.com/yesabhishek/qa-ninja';
 export const GET_CODE = `git clone ${REPO}.git\ncd qa-ninja`;
 export const WAYS = {
-  docker: { name: 'Docker', need: <>You need <a href="https://git-scm.com/downloads" target="_blank" rel="noreferrer">Git</a> and <a href="https://www.docker.com/products/docker-desktop/" target="_blank" rel="noreferrer">Docker Desktop</a>, with Docker open.</>, start: 'docker compose up --build', again: 'Run this in the qa-ninja folder. If it’s already running, press Ctrl+C there first.' },
-  local: { name: 'Without Docker', need: <>You need <a href="https://git-scm.com/downloads" target="_blank" rel="noreferrer">Git</a> and <a href="https://nodejs.org/en/download" target="_blank" rel="noreferrer">Node.js</a> 22 or newer.</>, start: 'npm install\nnpm run build\nnpm start', again: 'In the terminal where QA Ninja runs, press Ctrl+C, then start it again.' },
+  docker: { name: 'Docker', logo: 'docker', need: <>You need <Named logo="git"><a href="https://git-scm.com/downloads" target="_blank" rel="noreferrer">Git</a></Named> and <Named logo="docker"><a href="https://www.docker.com/products/docker-desktop/" target="_blank" rel="noreferrer">Docker Desktop</a></Named>, with Docker open.</>, start: 'docker compose up --build', again: 'Run this in the qa-ninja folder. If it’s already running, press Ctrl+C there first.' },
+  local: { name: 'Without Docker', logo: 'node', need: <>You need <Named logo="git"><a href="https://git-scm.com/downloads" target="_blank" rel="noreferrer">Git</a></Named> and <Named logo="node"><a href="https://nodejs.org/en/download" target="_blank" rel="noreferrer">Node.js</a></Named> 22 or newer.</>, start: 'npm install\nnpm run build\nnpm start', again: 'In the terminal where QA Ninja runs, press Ctrl+C, then start it again.' },
 } as const;
 export type Way = keyof typeof WAYS;
 
 export function Ways({ way, onPick }: { way: Way; onPick: (way: Way) => void }) {
-  return <div className="qn-seg" role="group" aria-label="How to run it">{(Object.keys(WAYS) as Way[]).map((k) => <button key={k} type="button" aria-pressed={way === k} onClick={() => onPick(k)}>{WAYS[k].name}</button>)}</div>;
+  return <div className="qn-seg" role="group" aria-label="How to run it">{(Object.keys(WAYS) as Way[]).map((k) => <button key={k} type="button" aria-pressed={way === k} onClick={() => onPick(k)}><Logo name={WAYS[k].logo} />{WAYS[k].name}</button>)}</div>;
 }
 
 export const More = ({ title, children }: { title: string; children: ReactNode }) => <details className="qn-more"><summary><Icon name="right" />{title}</summary><div className="inside">{children}</div></details>;
@@ -51,19 +50,58 @@ const KEY_STEPS: Record<ProviderId, (model: Model) => ReactNode[]> = {
 };
 
 export interface Choice { provider: ProviderId; model: string }
-export const FIRST_CHOICE: Choice = { provider: 'anthropic', model: PROVIDERS.anthropic.models[0].id };
+export const FIRST_CHOICE: Choice = { provider: 'anthropic', model: PROVIDERS.anthropic.start };
+
+/** Every model a company has, a line for each family. The last line takes any other name. */
+function Models({ choice, onPick }: { choice: Choice; onPick: (choice: Choice) => void }) {
+  const { groups } = PROVIDERS[choice.provider];
+  const listed = modelsAt(choice.provider).some((m) => m.id === choice.model);
+  const [other, setOther] = useState(!listed);
+  const [text, setText] = useState(listed ? '' : choice.model);
+  const pick = (model: string) => {
+    setOther(false);
+    onPick({ ...choice, model });
+  };
+  return (
+    <div className="qn-models" role="group" aria-labelledby="model">
+      {groups.map(({ maker, families }) => (
+        <div key={maker}>
+          {groups.length > 1 && <h3><Named logo={maker}>{MAKERS[maker]}</Named></h3>}
+          {families.map((f) => (
+            <div className="family" key={f.name}>
+              <p><b>{f.name}</b><small>{f.about}</small></p>
+              <div className="qn-seg">{f.models.map((m) => <button key={m.id} type="button" aria-label={m.name} aria-pressed={!other && choice.model === m.id} onClick={() => pick(m.id)}>{m.name.replace(`${f.name} `, '').replace(` ${f.name}`, '').replace('GPT-', '')}</button>)}</div>
+            </div>
+          ))}
+        </div>
+      ))}
+      <div className="family">
+        <p><b>Another model</b><small>{choice.provider === 'microsoft' ? 'Or a deployment with its own name' : 'Any other the company offers'}</small></p>
+        <div className="qn-seg"><button type="button" aria-pressed={other} aria-expanded={other} onClick={() => setOther(true)}>Type its name</button></div>
+      </div>
+      {other && <div className="qn-field"><label htmlFor="other-model">Model name, as {PROVIDERS[choice.provider].name} writes it</label><input id="other-model" value={text} onChange={(e) => { setText(e.target.value); onPick({ ...choice, model: e.target.value.trim() || PROVIDERS[choice.provider].start }); }} placeholder={PROVIDERS[choice.provider].start} autoComplete="off" spellCheck={false} /></div>}
+    </div>
+  );
+}
 
 /** Pick a company and a model, then see how to get a key for it. */
 export function ModelKey({ choice, onPick }: { choice: Choice; onPick: (choice: Choice) => void }) {
-  const { about, models } = PROVIDERS[choice.provider];
-  const model: Model = models.find((m) => m.id === choice.model) ?? models[0];
+  const { name, about, start } = PROVIDERS[choice.provider];
+  const model: Model = modelsAt(choice.provider).find((m) => m.id === choice.model) ?? { id: choice.model, name: choice.model };
   const price = listPrice(model.id);
   return (
     <>
-      <div className="choices one">
-        <div><span id="company" className="qn-label">Company</span><div className="qn-seg" role="group" aria-labelledby="company">{PROVIDER_IDS.map((id) => <button key={id} type="button" aria-pressed={choice.provider === id} onClick={() => onPick({ provider: id, model: PROVIDERS[id].models[0].id })}>{PROVIDERS[id].name}</button>)}</div><p className="qn-soft qn-small">{about}</p></div>
-        <div><span id="model" className="qn-label">Model</span><div className="qn-seg" role="group" aria-labelledby="model">{models.map((m) => <button key={m.id} type="button" aria-pressed={model.id === m.id} onClick={() => onPick({ ...choice, model: m.id })}>{m.name}</button>)}</div>{price && <p className="qn-soft qn-small">{money(price.read)} per million tokens it reads, {money(price.write)} per million it writes.</p>}</div>
+      <div className="pick">
+        <span id="company" className="qn-label">Company</span>
+        <div className="qn-tiles four" role="group" aria-labelledby="company">{PROVIDER_IDS.map((id) => <button key={id} type="button" className="qn-tile" aria-pressed={choice.provider === id} onClick={() => onPick({ provider: id, model: PROVIDERS[id].start })}><Logo name={id} />{PROVIDERS[id].name}</button>)}</div>
+        <p className="qn-soft qn-small">{about}</p>
       </div>
+      <div className="pick">
+        <span id="model" className="qn-label">Model</span>
+        <Models key={choice.provider} choice={choice} onPick={onPick} />
+        <p className="qn-small" role="status"><b>{model.name}</b><span className="qn-soft">{price ? `: ${money(price.read)} per million tokens it reads, ${money(price.write)} per million it writes.` : ': we don’t know its price, so its reviews won’t count towards a budget.'}{keepsData(model.id) && ` It needs an account that keeps data for 30 days${choice.provider === 'amazon' ? ', which you turn on at Amazon first' : ''}.`}{model.id === start && ' This is the one we start with.'}</span></p>
+      </div>
+      <h3 className="qn-label">Get your key from <Named logo={choice.provider}>{name}</Named></h3>
       <ol className="qn-steps">{KEY_STEPS[choice.provider](model).map((step, i) => <li key={i}><div>{step}</div></li>)}</ol>
     </>
   );
@@ -76,7 +114,7 @@ function EnvFile({ choice: { provider, model } }: { choice: Choice }) {
   return (
     <>
       <div className="choices one">
-        <div><span id="hub" className="qn-label">Private GitHub repositories</span><div className="qn-seg" role="group" aria-labelledby="hub">{[false, true].map((on) => <button key={String(on)} type="button" aria-pressed={github === on} onClick={() => setGithub(on)}>{on ? 'Yes' : 'Not now'}</button>)}</div><p className="qn-soft qn-small">Public repositories and zip files work without it.</p></div>
+        <div><span id="hub" className="qn-label"><Named logo="github">Private GitHub repositories</Named></span><div className="qn-seg" role="group" aria-labelledby="hub">{[false, true].map((on) => <button key={String(on)} type="button" aria-pressed={github === on} onClick={() => setGithub(on)}>{on ? 'Yes' : 'Not now'}</button>)}</div><p className="qn-soft qn-small">Public repositories and zip files work without it.</p></div>
       </div>
       {github && <p><Out to="https://github.com/settings/personal-access-tokens/new">Create a fine-grained GitHub token</Out>. Choose the repositories, and under Permissions give it read-only access to Contents.</p>}
       <p>Copy the example file, then open <code>.env</code> in a text editor:</p>
@@ -111,22 +149,22 @@ function Step({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /**
- * Everything needed before the first review, in order. Shown until a key is there.
+ * Everything needed before the first review, in order. Shown in place of every page until a key is there.
  * `hosted` is for a copy that was put on a website: it can't review anything, so it explains how to run your own.
  */
-export function Guide({ hosted = false, onReady }: { hosted?: boolean; onReady?: () => void }) {
+export function Guide({ hosted = false }: { hosted?: boolean }) {
   const { data: status } = useLive<Status>(hosted ? null : '/api/status', () => 3000);
   const [way, setWay] = useState<Way>('docker');
   // Until they pick one here, show the company their .env already names.
   const [picked, setPicked] = useState<Choice | null>(null);
-  const known = status && PROVIDERS[status.provider].models.some((m) => m.id === status.model);
-  const choice = picked ?? (known ? { provider: status.provider, model: status.model } : FIRST_CHOICE);
+  const choice = picked ?? (status ? { provider: status.provider, model: status.model } : FIRST_CHOICE);
   const ready = status?.ready ?? false;
+  // The server decides what each page shows, so ask it again.
   useEffect(() => {
-    if (ready) onReady?.();
-  }, [ready, onReady]);
+    if (ready) window.location.reload();
+  }, [ready]);
   return (
-    <Frame bare={hosted}>
+    <Frame bare>
       <Mark size={64} />
       <h1 className="qn-title working">{hosted ? 'Run QA Ninja on your computer' : 'Set up QA Ninja'}</h1>
       <p className="lead">{hosted
@@ -157,9 +195,9 @@ export function Guide({ hosted = false, onReady }: { hosted?: boolean; onReady?:
         <More title="Where your code goes">
           <p>To {PROVIDERS[choice.provider].name} for the review, and nowhere else. Reviews and a copy of the code stay on your computer until you delete them.</p>
         </More>
-        {!hosted && choice.provider === 'anthropic' && <More title="I’m signed in with the ant command line tool"><p>Then you don’t need a key here. <a href="/?skip">Go to the import page</a>.</p></More>}
+        {!hosted && choice.provider === 'anthropic' && <More title="I’m signed in with the ant command line tool"><p>Then you don’t need a key. In <code>.env</code>, write <code>LLM_API_KEY={SIGNED_IN}</code> and start QA Ninja without Docker.</p></More>}
       </section>
-      <div className="part">{hosted ? <a className="qn-btn secondary" href={REPO} target="_blank" rel="noreferrer">See it on GitHub</a> : <Link className="qn-btn secondary" href="/reviews/sample/report">Look at a sample report first</Link>}</div>
+      {hosted && <div className="part"><a className="qn-btn secondary" href={REPO} target="_blank" rel="noreferrer"><Logo name="github" />See it on GitHub</a></div>}
     </Frame>
   );
 }

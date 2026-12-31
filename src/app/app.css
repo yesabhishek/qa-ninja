@@ -35,6 +35,9 @@ section.part { margin-top: var(--s-12); display: grid; gap: var(--s-2); }
 .choices.one { grid-template-columns: minmax(0, 1fr); }
 .choices .qn-seg { margin-left: calc(var(--s-3) * -1); flex-wrap: wrap; }
 
+.pick { display: grid; gap: var(--s-2); }
+.pick + .pick, .pick + h3 { margin-top: var(--s-2); }
+
 .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); margin-bottom: var(--s-4); }
 .filters.three { grid-template-columns: 2fr 1fr 1fr; margin-bottom: 0; }
 .found { display: flex; align-items: center; justify-content: space-between; min-height: 60px; }

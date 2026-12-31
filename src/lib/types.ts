@@ -1,3 +1,5 @@
+import type { ProviderId } from './providers';
+
 export const METHODS = ['functional', 'security', 'data', 'performance', 'accessibility', 'errors'] as const;
 export type Method = (typeof METHODS)[number];
 export const METHOD_NAMES: Record<Method, string> = {
@@ -99,6 +101,8 @@ export interface Review {
   status: 'running' | 'done' | 'stopped';
   error: string | null;
   model: string;
+  /** The company that ran the model. Missing on reviews from before there was a choice. */
+  provider?: ProviderId;
   files: { read: number; skipped: { path: string; reason: string }[] };
   project: Project | null;
   areas: Area[];
