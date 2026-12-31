@@ -128,7 +128,10 @@
 div.qn-row.plain { cursor: default; background: none; }
 
 /* Bar at the foot of a list: where you stand, and the next step */
-.qn-foot { position: sticky; bottom: var(--s-6); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); padding: var(--s-3) var(--s-3) var(--s-3) var(--s-6); background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-sheet); box-shadow: var(--shadow-float); }
+.qn-foot { position: sticky; bottom: var(--s-6); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4); padding: var(--s-3) var(--s-3) var(--s-3) var(--s-6); background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-sheet); box-shadow: var(--shadow-float); }
+/* The button keeps its whole label. The text gives way first, then the button takes its own line. */
+.qn-foot > div { flex: 1 1 6rem; }
+.qn-foot > .qn-btn { flex: none; }
 
 /* Things that open in place */
 .qn-more > summary { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 40px; cursor: pointer; list-style: none; font: 550 var(--t-label)/1.4 var(--sans); }

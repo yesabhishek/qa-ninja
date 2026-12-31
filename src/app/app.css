@@ -86,6 +86,10 @@ section.part { margin-top: var(--s-12); display: grid; gap: var(--s-2); }
 .whole { margin-top: var(--s-6); overflow: hidden; }
 .whole .qn-code { background: none; }
 
+/* Two columns, but the list is narrow: only the main line fits next to the button. */
+@media (min-width: 941px) and (max-width: 1120px) {
+  .qn-foot p { display: none; }
+}
 @media (max-width: 940px) {
   .split { grid-template-columns: minmax(0, 1fr); }
   .side { display: none; }
