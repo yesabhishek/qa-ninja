@@ -27,6 +27,8 @@ References: Notion (document-like, quiet interface), Granola (calm paper), Wispr
 6. **Show the source next to the claim.** The cited lines come before the fix.
 7. **Fold away what most people don't need.** It opens in place, and the summary says what's inside.
 8. **The stamp is the only loud thing.**
+9. **One line per project until it's opened.** Ten projects with ten reports each still fit on one screen. Filters narrow the list, and the address keeps them.
+10. **Setup comes before everything.** Without a key, or on a website, people see what to do and never a form that can't work.
 
 ## Logo
 
@@ -81,6 +83,12 @@ Findings are ranked blocker, high, minor. Each one says what happens, where it i
 
 Every passed or failed case cites its source: file, line range, the code itself with real line numbers, and one sentence on what it shows. Cited lines carry a pencil bar and tint, so they read without colour too. Red and green stay reserved for the suggested change. A result without a citation that matches the file is shown as "Needs a person".
 
+## Costs
+
+- Say what was spent, what's left and the share used, in that order. The bar has a notch at 80%, where the notice comes.
+- A notice is one line under the header. It can be closed and comes back only at the next level, month or budget.
+- Never show a cost as exact when it isn't: write "at least" or "Not known".
+
 ## Layout, shape and motion
 
 - 4px spacing base. Reading pages are 688px wide, list-and-sheet pages 1240px.
@@ -100,7 +108,7 @@ A calm colleague who has read the whole codebase.
 
 ## Setup promise
 
-Clone, fill in a short `.env`, run one command. Settings:
+Clone, fill in a short `.env`, run one command. The guide writes the `.env` text for you. Keys are never typed into a page. Settings:
 
 | Setting | Needed? | What it does |
 |---|---|---|

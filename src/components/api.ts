@@ -16,8 +16,8 @@ export async function call<T>(url: string, init?: RequestInit): Promise<T> {
 export const send = <T,>(url: string, method: string, body?: unknown) =>
   call<T>(url, { method, ...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) });
 
-/** Loads a URL and, while `every` returns a number, keeps it fresh at that interval. */
-export function useLive<T>(url: string, every: (data: T | null) => number | null = () => null) {
+/** Loads a URL (or nothing, for null) and, while `every` returns a number, keeps it fresh at that interval. */
+export function useLive<T>(url: string | null, every: (data: T | null) => number | null = () => null) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [turn, setTurn] = useState(0);
@@ -25,6 +25,7 @@ export function useLive<T>(url: string, every: (data: T | null) => number | null
   pace.current = every;
   const reload = useCallback(() => setTurn((n) => n + 1), []);
   useEffect(() => {
+    if (url === null) return;
     let stop = false;
     let timer: ReturnType<typeof setTimeout>;
     const tick = async () => {

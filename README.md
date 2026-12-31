@@ -35,9 +35,9 @@ npm run build
 npm start
 ```
 
-Open [localhost:3000](http://localhost:3000). The Setup page ticks off what's connected and explains what's left. There's a sample report to look at before you add a key.
+Open [localhost:3000](http://localhost:3000). If the key is missing, the first page is a step-by-step guide: where to get a key, a ready-made `.env` to copy, and how to restart. It moves on by itself once the key is there. There's a sample report to look at in the meantime.
 
-<img src="docs/screens/setup.png" alt="The setup page: the AI model is still to do, with a link to create a key and the line to paste it after. GitHub is optional">
+<img src="docs/screens/setup.png" alt="The setup guide: create a model key, fill in the .env file with the text it writes for you, then restart">
 
 ## Settings
 
@@ -62,6 +62,10 @@ Restart after changing `.env`.
 **3. Report.** A verdict, a score, and every problem with its cause, how to see it, and how to fix it.
 
 <img src="docs/screens/finding.png" width="640" alt="One finding: what happens, the cited line of code, how to see it yourself, and the suggested change">
+
+**4. Keep track.** Your reviews are grouped by project, newest first. Filter them by project, verdict or date, and open any earlier report. Each report links to the one before it.
+
+<img src="docs/screens/reviews.png" alt="Your reviews: 103 reviews in 12 projects, one line each, with filters for project, verdict and date. One project is open and lists its earlier reports with what each cost">
 
 You can mark cases yourself after running them, and the verdict updates. Download the report as Markdown, or copy a single finding as a ticket or as a prompt for your coding assistant.
 
@@ -91,14 +95,27 @@ The score is the average of the methods used. Essential cases count three times,
 - **It can be wrong.** It can miss problems or flag code that's fine. Use the verdict to help you decide, not to decide for you.
 - It reads up to about 4 million characters of code at a time. For bigger repositories, zip one app or service.
 
-## Cost and privacy
+## Costs and budget
 
-- Reviews use your own Anthropic account and cost money: bigger projects cost more. Every report shows the tokens it used. You can stop a review at any time and continue later without paying twice for finished areas.
-- Your code goes to Anthropic for the review and nowhere else. Reviews and a copy of the code stay in `data/`, or in the `reviews` volume with Docker. Deleting a review deletes its copy.
+Reviews use your own Anthropic account and cost money: bigger projects cost more. **Menu, Costs and budget** shows the tokens and dollars each review used, by month and by project.
+
+<img src="docs/screens/costs.png" alt="Costs: $77.17 spent in December of a $92 budget, 83% used, then the total, tokens and cost of each project">
+
+Set a monthly budget and a notice appears in the app at 80%, and again when it's used up. It's a warning only: it doesn't stop a review.
+
+- Costs are the tokens Anthropic reports, multiplied by its [list prices](https://platform.claude.com/docs/en/about-claude/pricing). Taxes and discounts aren't included, so your invoice can differ. The prices are in `src/lib/costs.ts`.
+- If you stop a review, the last requests are cut off before their full use is reported. Those costs say "at least".
+- Deleting a review keeps its cost in the month.
+- It can't see the credit left on your account. That's in the Claude Console under [Billing](https://platform.claude.com/spending/billing).
+
+## Privacy
+
+- You can stop a review at any time and continue later without paying twice for finished areas.
+- Your code goes to Anthropic for the review and nowhere else. Reviews, costs and a copy of the code stay in `data/`, or in the `reviews` volume with Docker. Deleting a review deletes its copy.
 - The default model needs 30-day data retention on your Anthropic account. If yours has zero data retention, set `LLM_MODEL=claude-opus-5-5`.
 - If the model declines a request for safety reasons, the request can be answered by another Claude model instead.
 - Files that usually hold secrets, such as `.env` and private keys, are never read. Secrets written inside ordinary source files are sent with the rest of the code.
-- QA Ninja has no sign-in. It only answers on your own computer, so don't put it on a public server.
+- QA Ninja has no sign-in. It only answers on your own computer, so don't put it on a public server. If you do, for example on Vercel, visitors only see how to run their own copy.
 
 ## Work on it
 
@@ -125,6 +142,7 @@ ANTHROPIC_BASE_URL=http://127.0.0.1:4010 LLM_API_KEY=test npm run dev
 | `src/lib/engine.ts` | The review steps, prompts and citation checks |
 | `src/lib/score.ts` | The score and verdict |
 | `src/lib/llm.ts` | The only file that talks to a model |
+| `src/lib/costs.ts`, `ledger.ts` | Prices, the budget, and the record of what was spent |
 | `src/lib/zip.ts`, `github.ts`, `files.ts` | Import, and which files are read |
 | `src/components` | The screens |
 | `design` | Brand, tokens and components. See [DESIGN.md](DESIGN.md) |

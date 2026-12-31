@@ -1,5 +1,6 @@
 import 'server-only';
 import { z } from 'zod';
+import { record } from './ledger';
 import { ask, Declined, model, Stopped } from './llm';
 import { live, loadSource, newId, save, saveSource } from './store';
 import { METHODS, PRIORITIES, RESULTS, SEVERITIES, UserError, type Area, type Citation, type Finding, type Review, type SourceFiles } from './types';
@@ -260,7 +261,7 @@ async function mapProject(review: Review, files: SourceFiles, signal: AbortSigna
       effort: 'medium',
       signal,
     },
-    review.usage,
+    (charge) => record(review, charge),
   );
   review.project = { summary: map.summary, stack: map.stack.slice(0, 10), entities: map.entities };
   review.areas = assignFiles(files, map.areas);
@@ -283,7 +284,7 @@ ${area.purpose}
 ${area.paths.map((p) => fileBlock(p, numbered(files[p]))).join('\n')}
 </area>
 </project>`;
-  const request = (task: string) => ask({ schema: workSchema, system: SYSTEM, shared, task, effort: 'high', signal }, review.usage);
+  const request = (task: string) => ask({ schema: workSchema, system: SYSTEM, shared, task, effort: 'high', signal }, (charge) => record(review, charge));
   try {
     if (area.state === 'waiting' || area.state === 'planning') {
       area.state = 'planning';

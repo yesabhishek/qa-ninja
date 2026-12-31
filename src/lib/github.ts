@@ -3,7 +3,7 @@ import { UserError } from './types';
 import { MAX_ZIP_BYTES } from './zip';
 
 const API = 'https://api.github.com';
-const token = () => process.env.GITHUB_TOKEN?.trim() || null;
+const token = () => process.env.GITHUB_TOKEN?.trim().replace('paste-your-token-here', '') || null;
 export const githubConnected = () => token() !== null;
 
 export interface Repo {

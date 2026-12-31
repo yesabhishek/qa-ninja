@@ -6,9 +6,9 @@ import type { Repo } from '@/lib/github';
 import { call, send, useLive } from './api';
 import { GitHubLogo, Icon, Mark } from './brand';
 import { Frame } from './frame';
-import { ReviewList, useReviews } from './reviews';
-
-interface Status { hasKey: boolean; model: string; github: boolean }
+import type { Status } from './guide';
+import { byProject } from '@/lib/projects';
+import { RecentProjects, useReviews } from './reviews';
 
 const ago = (iso: string) => {
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
@@ -62,9 +62,6 @@ export function NewReview() {
     <Frame step={0}>
       <h1 className="qn-title">Is it ready for production?</h1>
       <p className="lead">Choose a project. We read the code, write the test plan and give you a verdict. Nothing in it is changed or run.</p>
-      {status && !status.hasKey && (
-        <div className="qn-note part"><p><b>One thing to add first.</b> QA Ninja needs a model key to read your projects.</p><div className="row"><Link className="qn-btn secondary" href="/setup">Set it up</Link><Link className="qn-btn quiet" href="/reviews/sample/report">See a sample report</Link></div></div>
-      )}
       <div className="qn-tiles part" role="group" aria-label="Where the project is">
         <button type="button" className="qn-tile" aria-pressed={from === 'github'} onClick={() => pick('github')} disabled={busy !== null}><GitHubLogo />From GitHub</button>
         <button type="button" className="qn-tile" aria-pressed={from === 'zip'} onClick={() => pick('zip')} disabled={busy !== null}><Icon name="zip" />From a zip file</button>
@@ -102,9 +99,9 @@ export function NewReview() {
       <p className="qn-soft qn-small after">Dependencies, build output and files that may hold secrets, such as <code>.env</code>, are left out. The rest of the code goes to {status?.hasKey ? status.model : 'the model you choose'}.</p>
       {reviews && reviews.length > 0 && (
         <section className="part">
-          <h2 className="qn-heading">Recent reviews</h2>
-          <ReviewList reviews={reviews.slice(0, 5)} />
-          {reviews.length > 5 && <p><Link href="/reviews">All {reviews.length} reviews</Link></p>}
+          <h2 className="qn-heading">Recent projects</h2>
+          <RecentProjects projects={byProject(reviews).slice(0, 4)} />
+          {reviews.length > 1 && <p><Link href="/reviews">All {reviews.length} reviews</Link></p>}
         </section>
       )}
     </Frame>

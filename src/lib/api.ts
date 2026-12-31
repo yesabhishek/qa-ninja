@@ -3,10 +3,13 @@ import { UserError } from './types';
 
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 
+/** Whether the page was opened on this computer, and not on a website someone put it on. */
+export const isLocal = (host: string | null) => LOCAL.test(host ?? '');
+
 /** QA Ninja has no accounts, so it only answers pages on this machine. This stops other websites from reaching it through the browser. */
 function guard(req: Request) {
   const host = req.headers.get('host') ?? '';
-  if (!LOCAL.test(host)) throw new UserError('QA Ninja only answers on localhost.', 403);
+  if (!isLocal(host)) throw new UserError('QA Ninja only answers on localhost.', 403);
   const origin = req.headers.get('origin');
   if (origin && origin !== `http://${host}`) throw new UserError('That request came from another site.', 403);
 }

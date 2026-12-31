@@ -2,13 +2,16 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { costText } from '@/lib/costs';
 import { findingText, fixPrompt, place } from '@/lib/markdown';
+import { projectOf } from '@/lib/projects';
 import { resultOf, scoreReview, severityOf } from '@/lib/score';
 import { METHOD_NAMES, type Area, type Review, type TestCase } from '@/lib/types';
 import { send, useLive } from './api';
 import { Bar, Icon, Mark, Stamp, Tag, tagName, Tick, Todo } from './brand';
 import { Change, CopyButton } from './copy';
 import { Empty, Frame } from './frame';
+import { outcome, projectHref, shortDate, useReviews } from './reviews';
 import { Citations } from './source';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
@@ -73,7 +76,7 @@ function Progress({ review, reload, lost }: { review: Review; reload: () => void
         {total > 0 && <Link className="qn-btn quiet" href={`/reviews/${review.id}/plan`}>See the test plan so far</Link>}
         {stopped && total === 0 && <Link className="qn-btn quiet" href="/setup">Check the setup</Link>}
       </div>
-      {review.usage.output > 0 && <p className="qn-soft qn-small after">So far {(review.usage.input + review.usage.cached).toLocaleString()} tokens read and {review.usage.output.toLocaleString()} written with {review.model}.</p>}
+      {review.usage.output > 0 && <p className="qn-soft qn-small after">So far {(review.usage.input + review.usage.cached).toLocaleString()} tokens read and {review.usage.output.toLocaleString()} written with {review.model}{costText(review.usage) && `, which cost ${costText(review.usage)}`}.</p>}
     </Frame>
   );
 }
@@ -225,6 +228,16 @@ function CaseSheet({ review, c, setCase }: { review: Review; c: TestCase; setCas
 
 /* The report */
 
+/** The report before this one, and the way to the rest. */
+function Earlier({ review }: { review: Review }) {
+  const { data } = useReviews(review.source.kind !== 'sample');
+  const project = projectOf(review.source);
+  const same = data?.filter((r) => r.project === project) ?? [];
+  const last = same.find((r) => r.status === 'done' && r.createdAt < review.createdAt);
+  if (same.length < 2) return null;
+  return <p className="earlier">{last && <Link href={`/reviews/${last.id}/report`}>Previous report: {outcome(last)}, {shortDate(last.createdAt).replace('Today', 'today')}</Link>}<Link href={projectHref(project)}>All {same.length} reports</Link></p>;
+}
+
 function Report({ review }: { review: Review }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -252,6 +265,7 @@ function Report({ review }: { review: Review }) {
       <div className="verdict"><Stamp verdict={s.verdict} /><div>
         <p className="qn-soft">{review.name}{review.source.kind === 'sample' && ', a made-up shop to look around in'}</p>
         <h1 className="qn-title">{s.headline}</h1><p className="lead">{s.detail}</p>
+        <Earlier review={review} />
       </div></div>
       <div className="score">
         <div><strong>{s.total ?? '–'}</strong><span className="qn-soft qn-small">{s.total === null ? 'no score yet' : 'out of 100'}</span></div>
@@ -272,7 +286,7 @@ function Report({ review }: { review: Review }) {
             </section>
           )}
           <section className="about">
-            <p className="qn-soft qn-small">These results come from reading {commit ? <>commit <a href={`https://github.com/${label}/commit/${commit}`} target="_blank" rel="noreferrer"><code>{commit.slice(0, 7)}</code></a> of {label}</> : 'the code'}{review.cases.some((c) => c.manual) ? ', plus the cases you marked' : ''}. Nothing was run. Each quoted line was found in your files.{review.usage.output > 0 && ` ${review.model} read ${(review.usage.input + review.usage.cached).toLocaleString()} tokens and wrote ${review.usage.output.toLocaleString()}.`}</p>
+            <p className="qn-soft qn-small">These results come from reading {commit ? <>commit <a href={`https://github.com/${label}/commit/${commit}`} target="_blank" rel="noreferrer"><code>{commit.slice(0, 7)}</code></a> of {label}</> : 'the code'}{review.cases.some((c) => c.manual) ? ', plus the cases you marked' : ''}. Nothing was run. Each quoted line was found in your files.{review.usage.output > 0 && ` ${review.model} read ${(review.usage.input + review.usage.cached).toLocaleString()} tokens and wrote ${review.usage.output.toLocaleString()}${costText(review.usage) ? `, which cost ${costText(review.usage)}` : ''}.`}</p>
             {review.source.kind !== 'sample' && !asking && (
               <div className="row">
                 {review.source.kind === 'github' ? <button type="button" className="qn-btn secondary" onClick={again} disabled={busy}>{busy ? 'Importing' : 'Review it again'}</button> : <Link className="qn-btn secondary" href="/">Review a newer zip</Link>}

@@ -1,12 +1,16 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { percentUsed, type Budget } from '@/lib/costs';
 import { Mark, Stroke, Tick } from './brand';
+import { BudgetAlert, useBudget } from './budget';
 
 const STEPS = ['Import', 'Test plan', 'Report'];
 const THEMES = [['light', 'Light'], ['dark', 'Dark'], ['', 'Auto']] as const;
 
-function Menu() {
+const LINKS = [['/', 'New review'], ['/reviews', 'Your reviews'], ['/costs', 'Costs and budget'], ['/reviews/sample/report', 'Sample report'], ['/setup', 'Setup']] as const;
+
+function Menu({ bare, budget }: { bare: boolean; budget: Budget | null }) {
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState('');
   const box = useRef<HTMLDivElement>(null);
@@ -43,7 +47,7 @@ function Menu() {
       <button type="button" className="qn-btn quiet" aria-expanded={open} ref={button} onClick={() => setOpen(!open)}>Menu</button>
       {open && (
         <div className="qn-pop">
-          {[['/', 'New review'], ['/reviews', 'Your reviews'], ['/reviews/sample/report', 'Sample report'], ['/setup', 'Setup']].map(([href, name]) => <Link key={href} href={href} onClick={() => setOpen(false)}>{name}</Link>)}
+          {!bare && LINKS.map(([href, name]) => <Link key={href} href={href} onClick={() => setOpen(false)}>{name}{href === '/costs' && budget?.amount && <small>{percentUsed(budget)}% used</small>}</Link>)}
           <div><span id="theme">Theme</span><div className="qn-seg" role="group" aria-labelledby="theme">{THEMES.map(([value, name]) => <button key={name} type="button" aria-pressed={theme === value} onClick={() => choose(value)}>{name}</button>)}</div></div>
         </div>
       )}
@@ -51,8 +55,9 @@ function Menu() {
   );
 }
 
-/** The page around every screen: the logo, where you are, and a quiet menu. */
-export function Frame({ step, hrefs = [], wide = false, children }: { step?: number; hrefs?: (string | null)[]; wide?: boolean; children: ReactNode }) {
+/** The page around every screen: the logo, where you are, and a quiet menu. `bare` leaves out what needs a working copy, and `alerts` is off where the budget is already on the page. */
+export function Frame({ step, hrefs = [], wide = false, bare = false, alerts = true, children }: { step?: number; hrefs?: (string | null)[]; wide?: boolean; bare?: boolean; alerts?: boolean; children: ReactNode }) {
+  const { data: budget } = useBudget(!bare);
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
@@ -67,8 +72,9 @@ export function Frame({ step, hrefs = [], wide = false, children }: { step?: num
             })}
           </nav>
         )}
-        <Menu />
+        <Menu bare={bare} budget={budget} />
       </header>
+      {budget && alerts && <BudgetAlert budget={budget} />}
       <main id="main" className={wide ? 'wide' : 'column'}>{children}</main>
     </>
   );

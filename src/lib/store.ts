@@ -1,9 +1,10 @@
 import 'server-only';
 import { randomBytes } from 'node:crypto';
-import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { gunzip, gzip } from 'node:zlib';
+import { projectOf } from './projects';
 import { SAMPLE } from './sample';
 import { scoreReview } from './score';
 import { UserError, type Review, type ReviewSummary, type SourceFiles } from './types';
@@ -23,7 +24,7 @@ export { live };
 
 export const newId = () => randomBytes(6).toString('hex');
 
-async function writeAtomic(file: string, data: string | Buffer) {
+export async function writeAtomic(file: string, data: string | Buffer) {
   const temp = `${file}.${randomBytes(4).toString('hex')}.tmp`;
   await writeFile(temp, data);
   await rename(temp, file);
@@ -79,17 +80,33 @@ export async function update<T>(id: string, change: (review: Review) => T): Prom
 
 export async function list(): Promise<ReviewSummary[]> {
   const ids = await readdir(root).catch(() => [] as string[]);
-  const reviews = await Promise.all(ids.map((id) => load(id).catch(() => null)));
-  return reviews
-    .filter((r) => r !== null)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .map((r) => ({ id: r.id, name: r.name, label: r.source.label, createdAt: r.createdAt, status: r.status, verdict: r.status === 'done' ? scoreReview(r).verdict : null }));
+  const reviews = await Promise.all(ids.map((id) => summary(id).catch(() => null)));
+  return reviews.filter((r) => r !== null).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
+
+/** Finished reviews are large and rarely change, so their summaries are kept until the file does. */
+const summaries = new Map<string, { stamp: string; summary: ReviewSummary }>();
+
+async function summary(id: string): Promise<ReviewSummary> {
+  const running = live.has(id);
+  const file = running ? null : await stat(path.join(dir(id), 'review.json'));
+  const stamp = file ? `${file.ino} ${file.mtimeMs} ${file.size}` : '';
+  const kept = summaries.get(id);
+  if (file && kept?.stamp === stamp) return kept.summary;
+  const r = await load(id);
+  const score = r.status === 'done' ? scoreReview(r) : null;
+  const out: ReviewSummary = { id: r.id, name: r.name, label: r.source.label, project: projectOf(r.source), createdAt: r.createdAt, status: r.status, verdict: score?.verdict ?? null, score: score?.total ?? null, usage: r.usage };
+  if (file && r.status !== 'running') summaries.set(id, { stamp, summary: out });
+  return out;
+}
+
+export const exists = (id: string) => access(path.join(dir(id), 'review.json')).then(() => true, () => false);
 
 export async function remove(id: string) {
   if (live.has(id)) throw new UserError('This review is still running. Wait for it to finish, then delete it.', 409);
   await queue.get(id)?.catch(() => {});
   queue.delete(id);
+  summaries.delete(id);
   await rm(dir(id), { recursive: true, force: true });
 }
 

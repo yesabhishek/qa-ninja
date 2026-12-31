@@ -1,4 +1,7 @@
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
+import { Guide } from '@/components/guide';
+import { isLocal } from '@/lib/api';
 import '@fontsource-variable/gabarito/index.css';
 import '@fontsource-variable/hanken-grotesk/index.css';
 import '@fontsource/jetbrains-mono/400.css';
@@ -15,11 +18,13 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
 /** Applies a chosen theme before the page is drawn. Without one, the system decides. */
 const theme = `try{var t=localStorage.getItem('qa-ninja-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}`;
 
-export default function Layout({ children }: { children: React.ReactNode }) {
+/** Put on a website, QA Ninja can't review anything, so every page there explains how to run it on your own computer. */
+export default async function Layout({ children }: { children: React.ReactNode }) {
+  const local = isLocal((await headers()).get('host'));
   return (
     <html lang="en" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: theme }} /></head>
-      <body>{children}</body>
+      <body>{local ? children : <Guide hosted />}</body>
     </html>
   );
 }

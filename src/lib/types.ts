@@ -79,6 +79,17 @@ export interface Project {
   entities: { name: string; description: string }[];
 }
 
+export interface Usage {
+  /** New input and what was written to the cache */
+  input: number;
+  cached: number;
+  output: number;
+  /** Dollars at list prices. Missing on reviews from before costs were kept. */
+  cost?: number;
+  /** The real cost is higher than `cost` */
+  partial?: boolean;
+}
+
 export interface Review {
   id: string;
   name: string;
@@ -92,16 +103,20 @@ export interface Review {
   project: Project | null;
   areas: Area[];
   cases: TestCase[];
-  usage: { input: number; cached: number; output: number };
+  usage: Usage;
 }
 
 export interface ReviewSummary {
   id: string;
   name: string;
   label: string;
+  /** Reviews of the same project share this */
+  project: string;
   createdAt: string;
   status: Review['status'];
   verdict: Verdict | null;
+  score: number | null;
+  usage: Usage;
 }
 
 export type Verdict = 'ship' | 'fix' | 'hold';
