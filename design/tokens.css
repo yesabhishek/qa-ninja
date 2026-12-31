@@ -1,0 +1,74 @@
+/* QA Ninja design tokens. Every colour, size and radius in the product comes from here. */
+:root {
+  color-scheme: light dark;
+
+  /* A desk, and paper on it. The page is the desk; a sheet is the one thing being read. */
+  --desk: light-dark(#f9f7f2, #191816);
+  --paper: light-dark(#fffefc, #232220);
+  --wash: light-dark(#efebe2, #312f2b);
+  --line: light-dark(#e3ded3, #3b3935);
+  --line-strong: light-dark(#8b8577, #87816f);
+  --ink: light-dark(#1f1d1a, #f1ede5);
+  --ink-2: light-dark(#5f5a50, #b5aea0);
+
+  /* Actions are ink. Only the main button on a screen is filled. */
+  --action: light-dark(#1f1d1a, #f1ede5);
+  --action-hover: light-dark(#3c3832, #ffffff);
+  --on-action: light-dark(#fffefc, #191816);
+
+  /* The indigo pencil marks two things: where you are, and what came from your code. */
+  --pencil: light-dark(#2c4bb0, #a6b8f7);
+  --pencil-wash: light-dark(#e2e8fb, #2a3460);
+
+  /* Severities and results. Always paired with a word and a shape. */
+  --ship: light-dark(#2c6b41, #94cda4);
+  --ship-wash: light-dark(#e2eedf, #26392b);
+  --fix: light-dark(#7f5000, #f0c365);
+  --fix-wash: light-dark(#faecc9, #3e3118);
+  --hold: light-dark(#a8301c, #ff9d88);
+  --hold-wash: light-dark(#fbe6df, #492721);
+
+  /* Seal ink for the verdict stamps. The same in both themes, like real ink. */
+  --ship-seal: #1b7a4b;
+  --fix-seal: #f4b731;
+  --hold-seal: #bd2f1b;
+
+  /* The mark */
+  --knot: #ff9db0;
+  --mark-head: light-dark(#243b80, #e2e8fb);
+  --mark-slit: light-dark(#ffffff, #1d2a5c);
+  --mark-eye: light-dark(#141b2e, #ffffff);
+
+  /* Type. Sans only. Titles are large and light, never bold. */
+  --display: "Gabarito Variable", "Hanken Grotesk Variable", "Helvetica Neue", Arial, sans-serif;
+  --sans: "Hanken Grotesk Variable", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --t-title: 2.5rem;
+  --t-heading: 1.5rem;
+  --t-body: 1rem;
+  --t-label: 0.9375rem;
+  --t-small: 0.875rem;
+
+  /* Space: 4px base */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-12: 48px;
+  --s-16: 64px;
+
+  /* Radius grows with the size of the thing */
+  --r-tag: 6px;
+  --r-control: 10px;
+  --r-sheet: 16px;
+
+  --shadow-sheet: 0 1px 2px light-dark(rgb(60 50 30 / 0.08), rgb(0 0 0 / 0.4)), 0 12px 32px -20px light-dark(rgb(60 50 30 / 0.24), transparent);
+  --shadow-float: 0 16px 40px -12px light-dark(rgb(60 50 30 / 0.32), rgb(0 0 0 / 0.7));
+
+  --quick: 140ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QA Ninja design system</title>
+<link rel="icon" href="logo/mark.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&family=Hanken+Grotesk:wght@100..900&family=JetBrains+Mono:wght@400&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<style>
+:root { --display: "Gabarito", Arial, sans-serif; --sans: "Hanken Grotesk", Arial, sans-serif; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--desk); color: var(--ink); font: 400 var(--t-body)/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+main { max-width: 1040px; margin: 0 auto; padding: var(--s-6) var(--s-6) var(--s-16); }
+p { margin: 0; max-width: 68ch; }
+section { margin-top: var(--s-16); display: grid; gap: var(--s-6); }
+.row { display: flex; flex-wrap: wrap; gap: var(--s-4) var(--s-6); align-items: center; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--s-12); align-items: start; }
+.stack { display: grid; gap: var(--s-4); justify-items: start; }
+.stack > .qn-field, .stack > .qn-code { width: 100%; }
+.qn-sheet { padding: var(--s-6); }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--s-4); }
+.swatches i { display: block; height: 64px; border-radius: var(--r-control); border: 1px solid var(--line); margin-bottom: 6px; background: var(--c); }
+.moods { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: var(--s-6); }
+.moods div { display: grid; gap: var(--s-2); }
+</style>
+</head>
+<body>
+<header class="qn-top">
+  <a class="qn-logo" href="#main"><span data-ninja="open" data-size="32"></span>QA Ninja</a>
+  <span></span>
+  <div class="qn-seg" role="group" aria-label="Theme" id="theme"><button aria-pressed="false" value="light">Light</button><button aria-pressed="false" value="dark">Dark</button><button aria-pressed="true" value="">Auto</button></div>
+</header>
+<main id="main">
+  <h1 class="qn-title">The pieces QA Ninja is made of</h1>
+  <p class="qn-soft">Drawn with the same tokens.css and components.css as the app. The rules are in DESIGN.md.</p>
+
+  <section><h2 class="qn-heading">Mark</h2>
+    <p>The Q is a ninja: the masked head is the bowl, the headband knot is the tail. The eyes show what the app is doing.</p>
+    <div class="moods" id="moods"></div></section>
+
+  <section><h2 class="qn-heading">Verdicts</h2>
+    <p>Each verdict has its own outline, so it reads without colour.</p>
+    <div class="row" id="stamps"></div></section>
+
+  <section><h2 class="qn-heading">Colour</h2>
+    <p>Paper on a desk, ink for actions. The indigo pencil marks where you are and what came from the code. Red, amber and green only ever mean a result.</p>
+    <div class="swatches" id="swatches"></div></section>
+
+  <section><h2 class="qn-heading">Type</h2>
+    <div class="stack"><p class="qn-title">Is it ready for production?</p><p class="qn-heading">What to fix</p><p class="qn-label">How to fix it</p><p>If the connection drops and the browser retries, the customer pays twice.</p><p class="qn-small qn-soft">Reviewed today, 14 files read</p><code>src/app/api/checkout/route.ts:48</code></div></section>
+
+  <section><h2 class="qn-heading">Controls</h2>
+    <div class="two">
+      <div class="stack">
+        <div class="row"><button class="qn-btn primary">Start the review</button><button class="qn-btn secondary">Choose a file</button><button class="qn-btn quiet">Keep it</button><button class="qn-btn danger">Delete review</button><button class="qn-btn primary" disabled>Importing</button></div>
+        <div class="qn-field"><label for="repo">Repository link</label><input id="repo" placeholder="github.com/owner/repository"></div>
+        <div class="qn-seg" role="group" aria-label="Show"><button aria-pressed="true">All 19</button><button aria-pressed="false">Failed 6</button><button aria-pressed="false">Needs a person 2</button></div>
+      </div>
+      <div class="stack">
+        <nav class="qn-path" aria-label="Example steps"><span><svg class="qn-tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 12.4c1.7-.9 2.9-.3 4.6 3C11 10.6 15.5 6.2 21.6 3.2 16.6 8.4 12.4 14 9.2 20.6c-.7 1.2-2 1.1-2.6 0-1.1-2.9-2.2-5.3-3.4-8.2z"/></svg>Import</span><span aria-current="step">Test plan<svg class="qn-stroke" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><path d="M0 5.6C24 2.2 62 .8 100 1.6 70 3 34 4.6 4 7.8z"/></svg></span><span>Report</span></nav>
+        <div class="row" id="tags"></div>
+        <div class="qn-note bad"><p>GitHub didn’t find that repository. Check the link, or connect GitHub if it’s private.</p></div>
+      </div>
+    </div></section>
+
+  <section><h2 class="qn-heading">A list, and the thing being read</h2>
+    <div class="two">
+      <div class="qn-group"><header><h3 class="qn-heading">What to fix</h3><span>Worst first</span></header><ul class="qn-rows" id="rows"></ul></div>
+      <article class="qn-sheet stack">
+        <span data-tag="blocker"></span><h3 class="qn-heading">A retried payment can charge the customer twice</h3>
+        <p>If the connection drops and the browser retries, Stripe sees two separate payments.</p>
+        <p class="qn-from">From your code</p>
+        <div class="qn-code numbered"><pre style="--digits:2"><span class="ln"><i>47</i>const order = await createOrder(cart);</span><span class="ln hit"><i>48</i>await stripe.paymentIntents.create(cart);</span><span class="ln"><i>49</i>return Response.json(order);</span></pre></div>
+        <p class="qn-label">How to fix it</p>
+        <div class="qn-code"><pre><span class="del">- create(cart)</span><span class="add">+ create(cart, { idempotencyKey: order.id })</span></pre></div>
+      </article>
+    </div></section>
+</main>
+<script>
+{
+/* The mark and its moods */
+const pair = (f) => [22.5, 37.5].map(f).join('');
+const oval = pair((x) => `<ellipse class="eye" cx="${x}" cy="30" rx="3.1" ry="4.7"/>`);
+const eyes = {
+  open: oval,
+  scan: oval,
+  pass: pair((x) => `<path class="lid" d="M${x - 4} 32c1.4-4.4 6.6-4.4 8 0"/>`),
+  fix: pair((x) => `<path class="eye" d="M${x - 4.6} 28.4h9.2a4.6 4.6 0 0 1-9.2 0z"/>`),
+  hold: '<path class="eye" d="M17 26.6l10.4 3.6a5.2 5.2 0 0 1-10.4-3.6zM43 26.6l-10.4 3.6a5.2 5.2 0 0 0 10.4-3.6z"/>',
+  sleep: pair((x) => `<path class="lid" d="M${x - 4} 30c1.4 3 6.6 3 8 0"/>`),
+};
+const ninja = (m, s) => `<svg class="qn-mark ${m === 'scan' ? 'scan' : ''}" width="${s}" height="${s}" viewBox="0 0 66 66" aria-hidden="true"><path class="knot" d="M41 43c6 4 13 5 21 3-2 5-6 8-10 9 2 3 3 7 2 10-7-3-13-9-15-17z"/><circle class="head" cx="30" cy="30" r="25"/><path class="knot" d="M41 43c6 4 13 5 21 3-2 5-6 8-10 9 2 3 3 7 2 10-7-3-13-9-15-17z"/><rect class="slit" x="10" y="21" width="40" height="18" rx="9"/><g class="eyes">${eyes[m]}</g></svg>`;
+
+/* Verdict stamps */
+const verdicts = {
+  ship: ['Ship it', '<circle class="seal" cx="60" cy="60" r="56"/><circle class="ring" cx="60" cy="60" r="49"/>'],
+  fix: ['Fix first', '<rect class="seal" x="5" y="5" width="110" height="110" rx="16"/><rect class="ring" x="12" y="12" width="96" height="96" rx="10"/>'],
+  hold: ['Hold', '<path class="seal" d="M37 4h46l33 33v46l-33 33H37L4 83V37z"/><path class="ring" d="M40 12h40l28 28v40l-28 28H40L12 80V40z"/>'],
+};
+/* Dry specks, as if the ink didn't take everywhere */
+const specks = [[22, 30, 1.6], [96, 26, 1.1], [84, 97, 1.8], [31, 91, 1.2], [104, 68, 1.5], [15, 62, 1], [62, 17, 1.2], [70, 88, 0.9], [48, 34, 0.8], [90, 44, 0.8]]
+  .map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" class="speck"/>`).join('');
+const stamp = (v) => `<svg class="qn-stamp ${v}" viewBox="0 0 120 120" role="img" aria-label="Verdict: ${verdicts[v][0]}">${verdicts[v][1]}${specks}${verdicts[v][0].split(' ').map((w, i, a) => `<text x="60" y="${a.length > 1 ? 54 + i * 33 : 71}">${w}</text>`).join('')}</svg>`;
+
+
+const $ = (id) => document.getElementById(id);
+const all = (s, f) => document.querySelectorAll(s).forEach(f);
+const oct = '<path d="M3.5 0h5L12 3.5v5L8.5 12h-5L0 8.5v-5z"/>';
+const tags = {
+  blocker: ['Blocker', oct], high: ['High', '<path d="M6 .5L12 11.5H0z"/>'], minor: ['Minor', '<rect y="4" width="12" height="4" rx="1"/>'],
+  passed: ['Passed', '<path d="M1.6 5L0 6.7l4 4L12 2.8 10.4 1.2 4 7.5z"/>'],
+  unsure: ['Needs a person', '<circle cx="6" cy="6" r="5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.6 1.9"/>'],
+};
+const tag = (k, icon) => `<span class="qn-tag ${k}${icon ? ' icon' : ''}"><svg viewBox="0 0 12 12" aria-hidden="true">${tags[k][1]}</svg>${icon ? '' : tags[k][0]}</span>`;
+all('[data-ninja]', (e) => { e.style.display = 'contents'; e.innerHTML = ninja(e.dataset.ninja, e.dataset.size); });
+all('[data-tag]', (e) => { e.innerHTML = tag(e.dataset.tag); });
+$('moods').innerHTML = [['open', 'Ready'], ['scan', 'Reading'], ['pass', 'Ship it'], ['fix', 'Fix first'], ['hold', 'Hold'], ['sleep', 'Nothing here']].map(([m, n]) => `<div>${ninja(m, 72)}<span class="qn-small">${n}</span></div>`).join('');
+$('stamps').innerHTML = Object.keys(verdicts).map(stamp).join('');
+$('tags').innerHTML = Object.keys(tags).map((k) => tag(k)).join('');
+$('swatches').innerHTML = [['desk', 'The page'], ['paper', 'The open item'], ['wash', 'Code and hover'], ['ink', 'Text and actions'], ['pencil', 'Links, place, source'], ['pencil-wash', 'Chosen and cited'], ['ship', 'Passed'], ['fix', 'High'], ['hold', 'Blocker'], ['knot', 'Headband only']].map(([c, n]) => `<div><i style="--c:var(--${c})"></i><code>--${c}</code><div class="qn-small qn-soft">${n}</div></div>`).join('');
+$('rows').innerHTML = [['blocker', 'A retried payment can charge the customer twice', 'src/app/api/checkout/route.ts:48'], ['high', 'Password reset links never expire', 'src/lib/auth/reset.ts:33'], ['minor', 'Screen readers skip product photos', 'src/app/products/page.tsx:41']].map(([k, t, p], i) => `<li><button class="qn-row"${i ? '' : ' aria-current="true"'}>${tag(k, true)}<span>${t}<small>${p}</small></span><small>${tags[k][0]}</small></button></li>`).join('');
+$('theme').onclick = ({ target }) => {
+  if (target.tagName !== 'BUTTON') return;
+  document.documentElement.dataset.theme = target.value;
+  all('#theme button', (b) => b.setAttribute('aria-pressed', b === target));
+};
+}
+</script>
+</body>
+</html>

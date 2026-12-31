@@ -1,0 +1,13 @@
+services:
+  qa-ninja:
+    build: .
+    env_file: .env
+    ports:
+      # Only this computer can open it. QA Ninja has no sign-in, so keep it that way.
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - reviews:/app/data
+    restart: unless-stopped
+
+volumes:
+  reviews:
