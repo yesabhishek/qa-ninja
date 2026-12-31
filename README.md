@@ -37,7 +37,7 @@ npm start
 
 Open [localhost:3000](http://localhost:3000). If the key is missing, the first page is a step-by-step guide: where to get a key, a ready-made `.env` to copy, and how to restart. It moves on by itself once the key is there. There's a sample report to look at in the meantime.
 
-<img src="docs/screens/setup.png" alt="The setup guide: create a model key, fill in the .env file with the text it writes for you, then restart">
+<img src="docs/screens/setup.png" alt="The setup guide. Step 1: choose Anthropic, OpenAI, Microsoft or Amazon and a model, and see how to get its key. Step 2: copy the text it writes for your .env file">
 
 ## Settings
 
