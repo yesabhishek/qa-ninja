@@ -1,47 +1,28 @@
 import 'server-only';
 import Anthropic from '@anthropic-ai/sdk';
-import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
+import OpenAI from 'openai';
 import type { z } from 'zod';
-import { costOf, type Charge } from './costs';
+import { askClaude } from './claude';
+import type { Charge } from './costs';
+import { askGpt, BrokeOff } from './gpt';
+import { PROVIDERS, readSettings, usesClaude, type Settings } from './providers';
 import { UserError } from './types';
 
-/* The only file that talks to a model. To support another provider, replace `ask`. */
+/* Every request to a model goes through `ask`. claude.ts and gpt.ts do the talking, providers.ts says where it goes. */
 
-export const model = () => process.env.LLM_MODEL?.trim() || 'claude-opus-5-6';
-/** The setup page writes this in the .env it makes. Left as it is, it isn't a key. */
-const PLACEHOLDER = 'paste-your-key-here';
-const key = () => process.env.LLM_API_KEY?.trim().replace(PLACEHOLDER, '') || null;
-export const hasKey = () => Boolean(key() || process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
-
-/** Without LLM_API_KEY the SDK looks for its own credentials, such as an `ant auth login` sign-in. */
-const client = () => new Anthropic({ ...(key() ? { apiKey: key() } : {}), maxRetries: 4, timeout: 20 * 60_000 });
-
-/** Security review can trip a safety refusal on harmless code. These models can hand the request to another one. */
-const HAS_FALLBACK = /^claude-(fable-5-[12]|opus-5(-[56])?|sonnet-5-[56])$/;
+export const settings = () => readSettings(process.env);
+export const model = () => settings().model;
+const hasKey = (s: Settings) => Boolean(s.key || (s.provider === 'anthropic' && (process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN)));
+/** What the screens need to know. `ready` means a review can start. */
+export function modelStatus() {
+  const s = settings();
+  return { ready: hasKey(s) && !s.problem, provider: s.provider, model: s.model, problem: s.problem };
+}
 
 export class Declined extends Error {}
 export class Stopped extends Error {}
 
-type Message = Anthropic.Beta.BetaMessage;
-
-/** A refusal before any output is only billed in these categories. */
-const BILLED_REFUSALS = new Set<string | null | undefined>(['bio', 'frontier_llm', 'reasoning_extraction']);
-
-/** What a response cost. When another model took over a declined request, each one that ran is billed at its own price. */
-export function chargesFor(message: Message): Charge[] {
-  const attempts = (message.usage.iterations ?? []).filter((i) => i.type === 'message' || i.type === 'fallback_message');
-  const handovers = message.content.filter((b) => b.type === 'fallback');
-  const charge = (id: string, u: { input_tokens: number; output_tokens: number; cache_creation_input_tokens: number | null; cache_read_input_tokens: number | null }): Charge => {
-    const tokens = { input: u.input_tokens, written: u.cache_creation_input_tokens ?? 0, cached: u.cache_read_input_tokens ?? 0, output: u.output_tokens };
-    return { model: id, ...tokens, cost: costOf(id, tokens) };
-  };
-  const all = attempts.length ? attempts.map((a) => charge(a.model ?? message.model, a)) : [charge(message.model, message.usage)];
-  return all.filter((c, i) => {
-    const last = i === all.length - 1;
-    const declined = last ? message.stop_reason === 'refusal' : true;
-    return !declined || c.output > 0 || BILLED_REFUSALS.has(last ? (message.stop_details?.type === 'refusal' ? message.stop_details.category : null) : handovers[i]?.trigger.category);
-  });
-}
+export type Answer = { kind: 'text'; text: string } | { kind: 'declined' } | { kind: 'too long' };
 
 export interface Ask<T> {
   schema: z.ZodType<T>;
@@ -53,77 +34,65 @@ export interface Ask<T> {
   signal: AbortSignal;
 }
 
-export async function ask<T>({ schema, system, shared, task, effort, signal }: Ask<T>, onCharge: (charge: Charge) => Promise<void>): Promise<T> {
-  const { type, schema: json } = betaZodOutputFormat(schema);
-  const once = async () => {
-    let seen: Message | null = null;
-    const stream = client()
-      .beta.messages.stream({
-        model: model(),
-        max_tokens: 64_000,
-        system,
-        messages: [
-          {
-            role: 'user',
-            content: [
-              { type: 'text', text: shared, cache_control: { type: 'ephemeral' } },
-              { type: 'text', text: task },
-            ],
-          },
-        ],
-        output_config: { effort, format: { type, schema: json } },
-        ...(HAS_FALLBACK.test(model()) ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
-      }, { signal })
-      .on('streamEvent', (_event, soFar) => void (seen = soFar));
-    try {
-      const message = await stream.finalMessage();
-      for (const charge of chargesFor(message)) await onCharge(charge);
-      return message;
-    } catch (error) {
-      // What was used before the break is billed too. The part that never got reported can't be known.
-      if (seen) for (const charge of chargesFor(seen)) await onCharge({ ...charge, partial: true });
-      else if (signal.aborted) await onCharge({ model: model(), input: 0, written: 0, cached: 0, output: 0, cost: 0, partial: true });
-      throw error;
-    }
-  };
+type ApiError = InstanceType<typeof Anthropic.APIError> | InstanceType<typeof OpenAI.APIError>;
+const isApiError = (e: unknown): e is ApiError => e instanceof Anthropic.APIError || e instanceof OpenAI.APIError;
+const isConnectionError = (e: unknown) => e instanceof Anthropic.APIConnectionError || e instanceof OpenAI.APIConnectionError;
 
+export async function ask<T>(request: Ask<T>, onCharge: (charge: Charge) => Promise<void>): Promise<T> {
+  const { schema, signal } = request;
+  const s = settings();
+  if (s.problem) throw new UserError(`${s.problem} Then restart QA Ninja and continue.`, 502);
   try {
     for (let attempt = 0; ; attempt++) {
-      let message: Awaited<ReturnType<typeof once>>;
+      let answer: Answer;
       try {
-        message = await once();
+        answer = await (usesClaude(s) ? askClaude : askGpt)(s, request, onCharge);
       } catch (error) {
-        // The SDK retries failed requests, but not an answer that breaks off halfway.
-        const brokeOff = error instanceof Anthropic.APIError && error.status === undefined && !(error instanceof Anthropic.APIConnectionError);
+        // The SDKs retry failed requests, but not an answer that breaks off halfway.
+        const brokeOff = error instanceof BrokeOff || (isApiError(error) && error.status === undefined && !isConnectionError(error));
         if (!brokeOff || signal.aborted || attempt >= 1) throw error;
         continue;
       }
-      if (message.stop_reason === 'refusal') throw new Declined();
-      if (message.stop_reason === 'max_tokens') throw new UserError('The model ran out of room for its answer. Continue to try that part again.', 502);
-      if (message.stop_reason === 'end_turn') {
-        const text = message.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
-        try {
-          return schema.parse(JSON.parse(text));
-        } catch {
-          /* fall through to the retry */
-        }
+      if (answer.kind === 'declined') throw new Declined();
+      if (answer.kind === 'too long') throw new UserError('The model ran out of room for its answer. Continue to try that part again.', 502);
+      try {
+        return schema.parse(JSON.parse(answer.text));
+      } catch {
+        if (attempt >= 1) throw new UserError('The model’s answer wasn’t usable twice in a row. Continue to try that part again.', 502);
       }
-      if (attempt >= 1) throw new UserError('The model’s answer wasn’t usable twice in a row. Continue to try that part again.', 502);
     }
   } catch (error) {
-    throw signal.aborted ? new Stopped() : explain(error);
+    throw signal.aborted ? new Stopped() : explain(error, s);
   }
 }
 
-function explain(error: unknown): unknown {
-  if (error instanceof Anthropic.AuthenticationError) return new UserError('The model key was rejected. Check LLM_API_KEY in .env, restart QA Ninja, then continue.', 502);
-  if (error instanceof Anthropic.PermissionDeniedError) return new UserError(`Your key can’t use ${model()}. Choose another model with LLM_MODEL in .env.`, 502);
-  if (error instanceof Anthropic.NotFoundError) return new UserError(`There’s no model called ${model()}. Check LLM_MODEL in .env.`, 502);
-  if (error instanceof Anthropic.RateLimitError) return new UserError('Your model account hit its rate limit. Wait a minute, then continue.', 502);
-  if (error instanceof Anthropic.APIError && /credit balance/i.test(error.message)) return new UserError('Your model account is out of credits. Add some in the Claude Console under Billing, then continue.', 502);
-  if (error instanceof Anthropic.BadRequestError) return new UserError(`The model service rejected the request: ${(error.error as { error?: { message?: string } } | undefined)?.error?.message ?? error.message}`, 502);
-  if (error instanceof Anthropic.APIConnectionError) return new UserError('We couldn’t reach the model service. Check your connection, then continue.', 502);
-  if (error instanceof Anthropic.APIError) return new UserError(`The model service had a problem${error.status ? ` (${error.status})` : ''}. Continue in a minute.`, 502);
-  if (error instanceof Error && /authentication|api key|credential/i.test(error.message) && !(error instanceof UserError)) return new UserError('No model key found. Add LLM_API_KEY to .env, restart QA Ninja, then continue.', 502);
+/** Turns a provider's error into what to do about it. */
+function explain(error: unknown, { provider, model }: Settings): unknown {
+  const { name, billing } = PROVIDERS[provider];
+  const say = (text: string) => new UserError(text, 502);
+  if (isConnectionError(error)) return say(`We couldn’t reach ${name}. Check your connection${provider === 'microsoft' ? ' and LLM_ENDPOINT in .env' : provider === 'amazon' ? ' and LLM_REGION in .env' : ''}, then continue.`);
+  if (isApiError(error)) {
+    const inner = error.error as { message?: string; code?: string; type?: string; error?: { message?: string; code?: string; type?: string } } | undefined;
+    const detail = inner?.error?.message ?? inner?.message ?? error.message;
+    if (/credit balance/i.test(detail) || /insufficient_quota|credit_balance_exhausted|spend_limit/.test(`${inner?.code} ${inner?.type}`)) return say(`Your ${name} account is out of credit or at its spending limit. Check it in the ${billing.name} under Billing, then continue.`);
+    switch (error.status) {
+      case 401:
+        return say(`${name} rejected the key. Check LLM_API_KEY in .env, restart QA Ninja, then continue.${provider === 'amazon' ? ' Short-term Amazon keys stop working after 12 hours or less.' : ''}`);
+      case 403:
+        return say(provider === 'amazon'
+          ? `Amazon won’t let this key use ${model}. The key may have expired, or your account may not have access to the model in this region. Check both in the Amazon Bedrock console, or choose another model with LLM_MODEL in .env.`
+          : `Your key can’t use ${model}. Choose another model with LLM_MODEL in .env.`);
+      case 404:
+        return say(provider === 'microsoft' ? `There’s no deployment called ${model} at your LLM_ENDPOINT. LLM_MODEL has to match the deployment’s name in Microsoft Foundry.` : `${name} has no model called ${model}. Check LLM_MODEL in .env.`);
+      case 429:
+        return say(`Your ${name} account hit its rate limit. Wait a minute, then continue.`);
+      case 400:
+        return say(`${name} rejected the request: ${detail}`);
+      default:
+        return say(`${name} had a problem${error.status ? ` (${error.status})` : ''}. Continue in a minute.`);
+    }
+  }
+  if (error instanceof BrokeOff) return say(`${name} had a problem. Continue in a minute.`);
+  if (error instanceof Error && !(error instanceof UserError) && /authentication|api key|credential/i.test(error.message)) return say('No model key found. Add LLM_API_KEY to .env, restart QA Ninja, then continue.');
   return error;
 }

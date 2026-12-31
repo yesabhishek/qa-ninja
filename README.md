@@ -4,7 +4,7 @@
 
 AI writes code faster than anyone can check it. QA Ninja reads a project before you release it, writes the test plan, and stamps a verdict: **Ship it**, **Fix first** or **Hold**. Every problem comes with the lines that cause it and a way to fix it.
 
-It runs on your own machine. You need one API key.
+It runs on your own machine. You need one API key, from Anthropic, OpenAI, Microsoft or Amazon.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screens/report-dark.png">
@@ -19,7 +19,7 @@ cd qa-ninja
 cp .env.example .env
 ```
 
-Open `.env` and paste in your model key. Then start it one of two ways.
+Open `.env` and paste in your key ([where to get one](#get-a-key)). Then start it one of two ways.
 
 With Docker:
 
@@ -43,11 +43,52 @@ Open [localhost:3000](http://localhost:3000). If the key is missing, the first p
 
 | Setting | Needed? | What it does |
 |---|---|---|
-| `LLM_API_KEY` | Yes | Your Anthropic API key, from the [Claude Console](https://platform.claude.com/settings/keys) |
-| `LLM_MODEL` | Has a default | Which Claude model reads your code. Default: `claude-opus-5-6` |
+| `LLM_PROVIDER` | Has a default | The company your key is from: `anthropic` (default), `openai`, `microsoft` or `amazon` |
+| `LLM_API_KEY` | Yes | Your key from that company |
+| `LLM_MODEL` | Has a default | Which model reads your code |
+| `LLM_ENDPOINT` | Microsoft only | The Target URI shown next to your key |
+| `LLM_REGION` | Amazon only | The AWS region. Default: `us-east-1` |
 | `GITHUB_TOKEN` | To connect GitHub | Lists your repositories and opens private ones. Use a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with read-only access to Contents |
 
 Restart after changing `.env`.
+
+### Get a key
+
+Pick one. The setup page has the same steps and writes the `.env` text for your choice.
+
+**Anthropic.** Create a key in the [Claude Console](https://platform.claude.com/settings/keys) and add credit under [Billing](https://platform.claude.com/spending/billing).
+
+```bash
+LLM_PROVIDER=anthropic
+LLM_API_KEY=paste-your-key-here
+LLM_MODEL=claude-opus-5-6
+```
+
+**OpenAI.** Create a key on the [OpenAI Platform](https://platform.openai.com/api-keys) and add credit under [Billing](https://platform.openai.com/settings/organization/billing/overview). A ChatGPT plan doesn't cover this.
+
+```bash
+LLM_PROVIDER=openai
+LLM_API_KEY=paste-your-key-here
+LLM_MODEL=gpt-6.3-astra
+```
+
+**Microsoft.** In [Microsoft Foundry](https://ai.azure.com/), deploy a GPT or Claude model. Then open it under Build, Models: the Details tab has the Key and the Target URI. `LLM_MODEL` is the deployment's name. Claude models need a paid Azure subscription.
+
+```bash
+LLM_PROVIDER=microsoft
+LLM_API_KEY=paste-your-key-here
+LLM_MODEL=gpt-6.3-astra
+LLM_ENDPOINT=https://your-resource-name.services.ai.azure.com
+```
+
+**Amazon.** Create a [long-term API key](https://console.aws.amazon.com/bedrock/home#/api-keys/long-term/create) in the Amazon Bedrock console. Claude and GPT models both work, with the names Bedrock uses.
+
+```bash
+LLM_PROVIDER=amazon
+LLM_API_KEY=paste-your-key-here
+LLM_MODEL=global.anthropic.claude-opus-5-5
+LLM_REGION=us-east-1
+```
 
 ## What a review does
 
@@ -97,23 +138,24 @@ The score is the average of the methods used. Essential cases count three times,
 
 ## Costs and budget
 
-Reviews use your own Anthropic account and cost money: bigger projects cost more. **Menu, Costs and budget** shows the tokens and dollars each review used, by month and by project.
+Reviews use your own account with the company you chose and cost money: bigger projects cost more. **Menu, Costs and budget** shows the tokens and dollars each review used, by month and by project.
 
 <img src="docs/screens/costs.png" alt="Costs: $77.17 spent in December of a $92 budget, 83% used, then the total, tokens and cost of each project">
 
 Set a monthly budget and a notice appears in the app at 80%, and again when it's used up. It's a warning only: it doesn't stop a review.
 
-- Costs are the tokens Anthropic reports, multiplied by its [list prices](https://platform.claude.com/docs/en/about-claude/pricing). Taxes and discounts aren't included, so your invoice can differ. The prices are in `src/lib/costs.ts`.
+- Costs are the tokens each answer reports, multiplied by the list prices of [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) and [OpenAI](https://developers.openai.com/api/docs/pricing). Microsoft and Amazon charge the same for their global routes. Amazon's regional routes cost 10% more, which is counted; Microsoft's do too, but QA Ninja can't tell which kind you have. Taxes and discounts aren't included, so your invoice can differ. The prices are in `src/lib/costs.ts`.
 - If you stop a review, the last requests are cut off before their full use is reported. Those costs say "at least".
 - Deleting a review keeps its cost in the month.
-- It can't see the credit left on your account. That's in the Claude Console under [Billing](https://platform.claude.com/spending/billing).
+- It can't see the credit left on your account. The Costs page links to where yours is.
 
 ## Privacy
 
 - You can stop a review at any time and continue later without paying twice for finished areas.
-- Your code goes to Anthropic for the review and nowhere else. Reviews, costs and a copy of the code stay in `data/`, or in the `reviews` volume with Docker. Deleting a review deletes its copy.
-- The default model needs 30-day data retention on your Anthropic account. If yours has zero data retention, set `LLM_MODEL=claude-opus-5-5`.
-- If the model declines a request for safety reasons, the request can be answered by another Claude model instead.
+- Your code goes to the company you chose for the review and nowhere else. Reviews, costs and a copy of the code stay in `data/`, or in the `reviews` volume with Docker. Deleting a review deletes its copy.
+- Claude Opus 5.6 needs 30-day data retention on your account. If yours has zero data retention, use Opus 5.5 with `LLM_MODEL=claude-opus-5-5`. On Amazon, Opus 5.5 is already the default.
+- Requests to GPT models ask for the answer not to be stored.
+- If a Claude model at Anthropic declines a request for safety reasons, another Claude model can answer it instead.
 - Files that usually hold secrets, such as `.env` and private keys, are never read. Secrets written inside ordinary source files are sent with the rest of the code.
 - QA Ninja has no sign-in. It only answers on your own computer, so don't put it on a public server. If you do, for example on Vercel, visitors only see how to run their own copy.
 
@@ -141,7 +183,8 @@ ANTHROPIC_BASE_URL=http://127.0.0.1:4010 LLM_API_KEY=test npm run dev
 |---|---|
 | `src/lib/engine.ts` | The review steps, prompts and citation checks |
 | `src/lib/score.ts` | The score and verdict |
-| `src/lib/llm.ts` | The only file that talks to a model |
+| `src/lib/llm.ts`, `claude.ts`, `gpt.ts` | The only files that talk to a model |
+| `src/lib/providers.ts` | The companies, their models and what `.env` has to say |
 | `src/lib/costs.ts`, `ledger.ts` | Prices, the budget, and the record of what was spent |
 | `src/lib/zip.ts`, `github.ts`, `files.ts` | Import, and which files are read |
 | `src/components` | The screens |

@@ -6,7 +6,8 @@ import { useLive } from './api';
 import { Tag, Tick, Todo } from './brand';
 import { Code } from './copy';
 import { Frame } from './frame';
-import { GET_CODE, Guide, More, WAYS, Ways, type Status, type Way } from './guide';
+import { EnvBlanks, FIRST_CHOICE, GET_CODE, Guide, ModelKey, More, WAYS, Ways, type Choice, type Status, type Way } from './guide';
+import { envLines, PROVIDERS } from '@/lib/providers';
 
 function Check({ name, state, done, children }: { name: string; state: string; done: boolean; children: ReactNode }) {
   return <li>{done ? <Tick /> : <Todo />}<div><header><h2 className="qn-label">{name}</h2><span className="qn-soft qn-small">{state}</span></header>{children}</div></li>;
@@ -22,7 +23,11 @@ const HELP: [string, string][] = [
 export function Setup() {
   const { data: status, error, reload } = useLive<Status>('/api/status');
   const [way, setWay] = useState<Way>('docker');
-  if (status && !status.hasKey) return <Guide onReady={reload} />;
+  const [picked, setPicked] = useState<Choice | null>(null);
+  if (status && !status.ready) return <Guide onReady={reload} />;
+  const company = status ? PROVIDERS[status.provider].name : '';
+  const known = status && PROVIDERS[status.provider].models.some((m) => m.id === status.model);
+  const choice = picked ?? (known ? { provider: status.provider, model: status.model } : FIRST_CHOICE);
   return (
     <Frame>
       <h1 className="qn-title">{status ? 'You’re ready to review' : 'Setup'}</h1>
@@ -31,7 +36,7 @@ export function Setup() {
       {status && (
         <ul className="qn-checks part">
           <Check name="AI model" done state="Key added">
-            <p className="qn-soft">Reviews use {status.model}. The first one checks that the key works. To use another Claude model, set <code>LLM_MODEL</code>.</p>
+            <p className="qn-soft">Reviews use <code>{status.model}</code> at {company}. The first one checks that the key works.</p>
           </Check>
           <Check name="GitHub" done={status.github} state={status.github ? 'Token added' : 'Optional'}>
             {status.github ? <p className="qn-soft">Your repositories are listed when you start a review.</p> : (
@@ -48,10 +53,17 @@ export function Setup() {
 
       <section className="part">
         <h2 className="qn-heading">Good to know</h2>
+        <More title="Use another model or company">
+          <ModelKey choice={choice} onPick={setPicked} />
+          <p>In <code>.env</code>, replace every line that starts with <code>LLM_</code> with these:</p>
+          <Code text={envLines(choice.provider, choice.model).join('\n')} />
+          <EnvBlanks provider={choice.provider} />
+          <p>Then restart QA Ninja.</p>
+        </More>
         <More title="What it costs, and where your code goes">
-          <p>Each review uses your Anthropic account and costs money: the bigger the project, the more it costs. Try a small project first. <Link href="/costs">Costs and budget</Link> shows what each review cost and warns you when a monthly budget is nearly used.</p>
-          <p>Your code goes to the model for the review and nowhere else. Reviews and a copy of the code stay on this computer until you delete them.</p>
-          <p>The default model needs 30-day data retention on your Anthropic account. If yours has zero data retention, set <code>LLM_MODEL=claude-opus-5-5</code>.</p>
+          <p>Each review uses your {company || 'model'} account and costs money: the bigger the project, the more it costs. Try a small project first. <Link href="/costs">Costs and budget</Link> shows what each review cost and warns you when a monthly budget is nearly used.</p>
+          <p>Your code goes to {company || 'the model'} for the review and nowhere else. Reviews and a copy of the code stay on this computer until you delete them.</p>
+          {status?.model.endsWith('claude-opus-5-6') && <p>This model needs 30-day data retention on your account. If yours has zero data retention, set <code>{`LLM_MODEL=${status.model.replace('5-6', '5-5')}`}</code>.</p>}
         </More>
         <More title="How the verdict is decided">
           <p>QA Ninja splits the project into areas, writes test cases for each, and settles each case by reading the code. It never runs your project. Cases that reading can’t settle are left for you to run and mark.</p>
@@ -67,8 +79,8 @@ export function Setup() {
           <Ways way={way} onPick={setWay} />
           <p>{WAYS[way].need}</p>
           <ol className="qn-steps">
-            <li><div>Get the code and make your <code>.env</code><Code text={`${GET_CODE}\ncp .env.example .env`} /></div></li>
-            <li><div>Paste your model key into <code>.env</code></div></li>
+            <li><div>Get the code and make a <code>.env</code><Code text={`${GET_CODE}\ncp .env.example .env`} /></div></li>
+            <li><div>Copy the settings from this computer’s <code>.env</code> into the new one</div></li>
             <li><div>Start it<Code text={WAYS[way].start} /></div></li>
             <li><div>Open localhost:3000</div></li>
           </ol>

@@ -73,7 +73,7 @@ describe('what a review costs', () => {
   let engine: typeof import('@/lib/engine');
   let store: typeof import('@/lib/store');
   let ledger: typeof import('@/lib/ledger');
-  let llm: typeof import('@/lib/llm');
+  let claude: typeof import('@/lib/claude');
   let server: ReturnType<typeof mockModel>;
   const PER_CALL = (1000 * 4 + 500 * 0.2 + 200 * 20) / 1_000_000;
 
@@ -83,7 +83,7 @@ describe('what a review costs', () => {
     store = await import('@/lib/store');
     engine = await import('@/lib/engine');
     ledger = await import('@/lib/ledger');
-    llm = await import('@/lib/llm');
+    claude = await import('@/lib/claude');
   });
   beforeEach(() => writeFileSync('data/usage.jsonl', '', { flag: 'w' }));
   afterEach(() => {
@@ -186,17 +186,17 @@ describe('what a review costs', () => {
     const refused = (category: string, output: number) => message({ stop_reason: 'refusal', stop_details: { type: 'refusal', category }, usage: { ...usage(1000, output), iterations: null } });
 
     it('are free before any output, except in the billed categories', () => {
-      expect(llm.chargesFor(refused('cyber', 0))).toEqual([]);
-      expect(llm.chargesFor(refused('bio', 0))).toHaveLength(1);
-      expect(llm.chargesFor(refused('cyber', 5))).toHaveLength(1);
+      expect(claude.chargesFor(refused('cyber', 0))).toEqual([]);
+      expect(claude.chargesFor(refused('bio', 0))).toHaveLength(1);
+      expect(claude.chargesFor(refused('cyber', 5))).toHaveLength(1);
     });
     it('are billed per model when another one took over', () => {
       const handed = (category: string) => message({
         model: 'claude-opus-4-8', content: [{ type: 'fallback', trigger: { type: 'refusal', category } }],
         usage: { ...usage(2000, 1000), iterations: [{ type: 'message', model: 'claude-opus-5-6', ...usage(2000, 0) }, { type: 'fallback_message', model: 'claude-opus-4-8', ...usage(2000, 1000) }] },
       });
-      expect(llm.chargesFor(handed('cyber')).map((c) => [c.model, c.cost])).toEqual([['claude-opus-4-8', 0.035]]);
-      expect(llm.chargesFor(handed('bio')).map((c) => [c.model, c.cost])).toEqual([['claude-opus-5-6', 0.008], ['claude-opus-4-8', 0.035]]);
+      expect(claude.chargesFor(handed('cyber')).map((c) => [c.model, c.cost])).toEqual([['claude-opus-4-8', 0.035]]);
+      expect(claude.chargesFor(handed('bio')).map((c) => [c.model, c.cost])).toEqual([['claude-opus-5-6', 0.008], ['claude-opus-4-8', 0.035]]);
     });
   });
 });

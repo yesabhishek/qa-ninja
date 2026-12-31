@@ -8,6 +8,7 @@ import { GitHubLogo, Icon, Mark } from './brand';
 import { Frame } from './frame';
 import type { Status } from './guide';
 import { byProject } from '@/lib/projects';
+import { PROVIDERS } from '@/lib/providers';
 import { RecentProjects, useReviews } from './reviews';
 
 const ago = (iso: string) => {
@@ -96,7 +97,7 @@ export function NewReview() {
         </section>
       )}
       {error && <p className="problem" role="alert">{error}</p>}
-      <p className="qn-soft qn-small after">Dependencies, build output and files that may hold secrets, such as <code>.env</code>, are left out. The rest of the code goes to {status?.hasKey ? status.model : 'the model you choose'}.</p>
+      <p className="qn-soft qn-small after">Dependencies, build output and files that may hold secrets, such as <code>.env</code>, are left out. The rest of the code goes to {status?.ready ? `${status.model} at ${PROVIDERS[status.provider].name}` : 'the model you choose'}.</p>
       {reviews && reviews.length > 0 && (
         <section className="part">
           <h2 className="qn-heading">Recent projects</h2>

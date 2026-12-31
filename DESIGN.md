@@ -112,8 +112,10 @@ Clone, fill in a short `.env`, run one command. The guide writes the `.env` text
 
 | Setting | Needed? | What it does |
 |---|---|---|
+| `LLM_PROVIDER` | Has a default | The company the key is from |
 | `LLM_API_KEY` | Yes | Key for the model that reads the code |
 | `LLM_MODEL` | Has a default | Which model to use |
+| `LLM_ENDPOINT`, `LLM_REGION` | Microsoft, Amazon | Where that company runs the model |
 | `GITHUB_TOKEN` | To connect GitHub | Lists and reads repositories. Zip upload never needs it |
 
 Any new required setting needs a strong reason.

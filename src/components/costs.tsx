@@ -6,7 +6,8 @@ import { send, useLive } from './api';
 import { Icon } from './brand';
 import { budgetChanged, useBudget, zone } from './budget';
 import { Empty, Frame } from './frame';
-import { More } from './guide';
+import { More, type Status } from './guide';
+import { PROVIDERS } from '@/lib/providers';
 import { shortDate } from './reviews';
 
 const plural = (n: number, one: string) => `${n.toLocaleString()} ${n === 1 ? one : `${one}s`}`;
@@ -116,6 +117,8 @@ function Spending({ runs, now }: { runs: Run[]; now: string }) {
 export function Costs() {
   const { data: budget, error } = useBudget();
   const { data: runs, error: runsError } = useLive<Run[]>(`/api/usage?${zone()}`, () => (budget?.running ? 5000 : null));
+  const { data: status } = useLive<Status>('/api/status');
+  const { name, billing } = PROVIDERS[status?.provider ?? 'anthropic'];
   const problem = error ?? runsError;
   return (
     <Frame alerts={false}>
@@ -127,12 +130,13 @@ export function Costs() {
           <section className="part">
             <h2 className="qn-heading">Good to know</h2>
             <More title="How the cost is worked out">
-              <p>Anthropic reports the tokens each request used. We multiply them by its <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noreferrer">list prices</a>, as they were on {PRICES_CHECKED}. Taxes and discounts aren’t included, so your invoice can differ.</p>
+              <p>Every answer comes with the number of tokens it used. We multiply them by the list prices of <a href={PROVIDERS.anthropic.prices} target="_blank" rel="noreferrer">Anthropic</a> and <a href={PROVIDERS.openai.prices} target="_blank" rel="noreferrer">OpenAI</a>, as they were on {PRICES_CHECKED}. Taxes and discounts aren’t included, so your invoice can differ.</p>
+              <p>Microsoft and Amazon charge the same for their global routes. Amazon’s regional ones cost 10% more, and that’s counted. Microsoft doesn’t say which kind a deployment is, so a regional one there costs about 10% more than shown.</p>
               <p>If you stop a review, the last requests are cut off before their full use is reported. Those say “at least”.</p>
               <p>Deleting a review doesn’t take its cost off the month.</p>
             </More>
             <More title="How much credit is left on my account">
-              <p>QA Ninja can’t see that. It only knows what its own reviews used. Your balance is in the Claude Console under <a href="https://platform.claude.com/spending/billing" target="_blank" rel="noreferrer">Billing</a>.</p>
+              <p>QA Ninja can’t see that. It only knows what its own reviews used. Your {name} balance or bill is in the <a href={billing.url} target="_blank" rel="noreferrer">{billing.name}</a>.</p>
             </More>
           </section>
         </>
